@@ -7,3 +7,25 @@ Isi yang diharapkan:
 - `queries.sql`: tiga kueri PostGIS (`ST_Intersects`, `ST_DWithin` geography, `ST_Buffer`) + hasil `EXPLAIN`
 - skrip impor data spasial (desa, genangan, fasilitas OSM, titik sungai)
 - worker ingest Open-Meteo Flood dan BMKG (cache ke DB, isi `source_status`)
+
+## Worker ingest (`ingest/`)
+
+Kedua worker menulis ke **db-cloud** secara default (dashboard membaca dari sana). Untuk menulis ke DB lain, set `INGEST_DB_PORT` di `.env`.
+
+```bash
+# dari folder kapuas-ews, setelah docker compose up -d
+docker compose exec -T db-cloud psql -U kapuas -d kapuas < db/seed_points.sql   # titik sungai + node01 (usulan)
+
+python db/ingest/open_meteo_flood.py              # debit 30 hari lalu + 7 hari prakiraan per titik river_points
+python db/ingest/bmkg_forecast.py                 # prakiraan semua desa di tabel villages (~1,1 detik/desa)
+python db/ingest/bmkg_forecast.py 61.06.01.2001   # atau desa tertentu (format adm4)
+
+python -m unittest discover -s db/ingest          # uji parser, tanpa jaringan dan DB
+```
+
+| Sumber | Batas | Pembaruan data | Atribusi wajib di dashboard |
+|---|---|---|---|
+| Open-Meteo Flood (GloFAS v4, ~5 km) | 600/menit, 10.000/hari | harian | "Weather data by Open-Meteo.com" + tautan, lisensi CC BY 4.0 |
+| BMKG prakiraan per desa | 60/menit/IP | 2× sehari | BMKG sebagai sumber data |
+
+Jalankan ulang worker secara manual (atau lewat Task Scheduler) sesuai jadwal pembaruan di atas. Setiap percobaan tercatat di `source_status`, dan kolom itu yang dipakai banner "data terakhir".

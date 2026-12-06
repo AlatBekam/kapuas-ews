@@ -1,0 +1,43 @@
+"""Uji parser tanpa jaringan dan tanpa DB. Jalankan: python -m unittest discover -s db/ingest"""
+import datetime as dt
+import unittest
+
+from bmkg_forecast import ADM4_RE, parse_bmkg
+from open_meteo_flood import parse_flood
+
+# Bentuk respons disalin dari permintaan nyata 6 Des 2026 (array dipotong).
+FLOOD = {"latitude": 0.825, "longitude": 112.925,
+         "daily": {"time": ["2026-12-05", "2026-12-06", "2026-12-07"], "river_discharge": [923.7, 930.1, None]}}
+
+BMKG = {"lokasi": {"adm4": "31.71.03.1001"},
+        "data": [{"lokasi": {}, "cuaca": [
+            [{"utc_datetime": "2026-12-06 07:00:00", "t": 32, "hu": 58, "tp": 0.5, "weather_desc": "Cerah"}],
+            [{"utc_datetime": "2026-12-07 00:00:00", "t": 25, "hu": 90, "tp": 3.2, "weather_desc": "Hujan Ringan"},
+             {"t": 26}],  # entri tanpa waktu harus dilewati
+        ]}]}
+
+
+class ParserTest(unittest.TestCase):
+    def test_flood_marks_today_and_later_as_forecast(self):
+        rows = parse_flood(FLOOD, dt.date(2026, 12, 6))
+        self.assertEqual([r[2] for r in rows], [False, True, True])
+        self.assertIsNone(rows[2][1])  # nilai kosong tetap NULL, tidak diisi karangan
+
+    def test_flood_api_error_raises(self):
+        with self.assertRaises(ValueError):
+            parse_flood({"error": True, "reason": "invalid"}, dt.date(2026, 12, 6))
+
+    def test_bmkg_flattens_nested_lists_in_utc(self):
+        rows = parse_bmkg(BMKG, "31.71.03.1001")
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0][1], dt.datetime(2026, 12, 6, 7, tzinfo=dt.timezone.utc))
+        self.assertEqual(rows[1][4], 3.2)
+
+    def test_adm4_validation(self):
+        self.assertTrue(ADM4_RE.match("61.06.01.2001"))
+        for bad in ["61.06.01", "61.06.01.2001; DROP TABLE x", "6106012001"]:
+            self.assertFalse(ADM4_RE.match(bad))
+
+
+if __name__ == "__main__":
+    unittest.main()
