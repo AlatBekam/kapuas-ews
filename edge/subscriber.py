@@ -44,6 +44,11 @@ class Subscriber:
             pass
         self._conn = connect()
 
+    def on_connect(self, client, userdata, flags, reason_code, properties) -> None:
+        # Langganan ulang setiap reconnect: session paho tidak otomatis memulihkan subscribe.
+        client.subscribe(TOPICS)
+        print("subscriber terhubung, langganan dipulihkan")
+
     def on_message(self, client, userdata, mqtt_msg) -> None:
         try:
             msg = json.loads(mqtt_msg.payload)
@@ -64,11 +69,14 @@ class Subscriber:
 
     def run(self) -> None:
         import paho.mqtt.client as mqtt
-        client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="fog-subscriber")
+        # clean_session=False + client_id tetap: broker menyimpan langganan & mengantre QoS1
+        # selama subscriber sempat putus (cegah pesan hilang saat broker baru hidup).
+        client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,
+                             client_id="fog-subscriber", clean_session=False)
+        client.on_connect = self.on_connect
         client.on_message = self.on_message
         client.reconnect_delay_set(min_delay=1, max_delay=30)
         client.connect("localhost", 1883)
-        client.subscribe(TOPICS)
         print("subscriber siap: kapuas/+/telemetry dan kapuas/+/alarm -> db-fog")
         try:
             client.loop_forever()

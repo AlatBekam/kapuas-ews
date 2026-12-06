@@ -167,6 +167,7 @@ class Publisher:
     def _on_disconnect(self, client, userdata, flags, reason_code, properties):
         with self._lock:
             self._connected = False
+            self._inflight = None   # pesan belum di-ACK tetap di buffer, kirim ulang saat reconnect
         print("terputus dari broker; buffer tetap tumbuh")
 
     def _on_publish(self, client, userdata, mid, reason_code, properties):
