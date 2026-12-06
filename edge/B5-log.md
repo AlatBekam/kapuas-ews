@@ -23,7 +23,8 @@ Ambang lokal (SIMULASI): Waspada ≥ 400 cm, Siaga ≥ 450 cm, Awas ≥ 500 cm.
 - Subscriber harus aktif & tersubscribe **sebelum** node mulai, agar pesan pertama tidak hilang.
 
 ## Hasil
-- Tanggal: 6 Des 2026 (UTC)
-- Pelaku: —
-- Rekaman layar (tautan): —
-- Temuan/anomali: — (gladi otomatis lulus; rekaman manual menyusul)
+- Tanggal: 6 Des 2026
+- Pelaku: — (isi nama)
+- Rekaman layar (tautan): **sudah direkam** — tempel tautan di sini: `<ISI TAUTAN>`
+- Integrasi Peran 2→3: dashboard Command Center menampilkan `readings` node01 (muka air + level alert) dari `db-cloud` — terverifikasi.
+- Temuan/anomali: gladi otomatis lulus (`HASIL: OK`); tidak ada data hilang/duplikat.
