@@ -89,8 +89,8 @@ docker compose up -d
 #    tambah Grafana jika dipakai:  docker compose --profile grafana up -d
 
 # 3. Lingkungan Python
-python -m venv .venv
-.venv\Scripts\activate          # Windows  (Linux/macOS: source .venv/bin/activate)
+python -m venv venv             # venv selalu di dalam folder proyek (diabaikan Git)
+venv\Scripts\activate           # Windows  (Linux/macOS/WSL: source venv/bin/activate)
 pip install -r requirements.txt
 
 # 4. Cek DB
@@ -128,14 +128,15 @@ docker compose up -d
 docker compose exec -T db-fog   psql -U kapuas -d kapuas < db/seed_points.sql
 docker compose exec -T db-cloud psql -U kapuas -d kapuas < db/seed_points.sql
 
-# Venv di home Linux (lebih cepat daripada di /mnt/c, tidak bentrok dengan venv Windows)
-python3 -m venv ~/.venvs/kapuas-ews
-source ~/.venvs/kapuas-ews/bin/activate
+# Venv di dalam folder proyek
+python3 -m venv venv
+source venv/bin/activate
 pip install -r requirements.txt
 ```
 
 - Port container tetap bisa diakses dari Windows lewat `localhost` (misalnya DBeaver/pgAdmin ke `localhost:5433`).
-- Di VS Code, buka folder lewat ekstensi **WSL** lalu pilih interpreter `~/.venvs/kapuas-ews/bin/python`.
+- Di VS Code, buka folder lewat ekstensi **WSL** lalu pilih interpreter `venv/bin/python`.
+- Satu folder `venv/` hanya bisa dipakai satu sistem: venv buatan WSL (`venv/bin/`) tidak bisa dipakai Python Windows (`venv\Scripts\`), begitu juga sebaliknya.
 - Jangan menjalankan `wsl ... docker compose` dari Git Bash: path `/mnt/c/...` diubah otomatis oleh Git Bash. Pakai terminal Ubuntu atau PowerShell.
 
 ---
