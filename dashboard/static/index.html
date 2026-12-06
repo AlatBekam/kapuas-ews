@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Command Center Banjir Kapuas Hulu (Prototipe)</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <section class="status" id="status" aria-labelledby="status-title" data-level="none">
+      <h1 id="status-title" class="status__title">Status banjir Kapuas Hulu</h1>
+      <p class="status__value"><span class="status__shape" id="status-shape" aria-hidden="true"></span><span id="status-label">Memuat status...</span></p>
+      <p class="status__action" id="status-action"></p>
+    </section>
+    <section class="freshness" aria-labelledby="freshness-title">
+      <h2 id="freshness-title" class="panel__title">Kesegaran data</h2>
+      <ul class="freshness__list" id="freshness-list"><li>Memuat waktu pembaruan data...</li></ul>
+    </section>
+    <p class="prototype-note">Prototipe pembelajaran SK3104, bukan sistem resmi. Tidak untuk dasar keputusan nyata. Bagian bertepi putus-putus adalah <span class="sim-tag">SIMULASI</span>.</p>
+  </header>
+
+  <div class="banner" id="banner" role="alert" hidden></div>
+
+  <main>
+    <section class="kpis" aria-label="Indikator utama">
+      <article class="kpi kpi--sim" id="kpi-level">
+        <h2 class="kpi__label">Muka air node01 <span class="sim-tag">SIMULASI</span></h2>
+        <p class="kpi__value">-</p><p class="kpi__note">Memuat pembacaan node...</p>
+      </article>
+      <article class="kpi" id="kpi-q-today">
+        <h2 class="kpi__label">Debit Kapuas hari ini (GloFAS)</h2>
+        <p class="kpi__value">-</p><p class="kpi__note">Memuat data debit...</p>
+      </article>
+      <article class="kpi" id="kpi-q-max3">
+        <h2 class="kpi__label">Debit maks. 3 hari ke depan</h2>
+        <p class="kpi__value">-</p><p class="kpi__note">Memuat prakiraan debit...</p>
+      </article>
+      <article class="kpi" id="kpi-prob">
+        <h2 class="kpi__label">Peluang lewat ambang (3 hari)</h2>
+        <p class="kpi__value">-</p><p class="kpi__note">Memuat prediksi model...</p>
+      </article>
+      <article class="kpi" id="kpi-villages">
+        <h2 class="kpi__label">Desa terdampak</h2>
+        <p class="kpi__value">-</p><p class="kpi__note">Data desa belum tersedia. Impor batas desa BIG untuk menampilkan desa terdampak.</p>
+      </article>
+      <article class="kpi kpi--sim" id="kpi-facilities">
+        <h2 class="kpi__label">Fasilitas dekat genangan <span class="sim-tag">SIMULASI</span></h2>
+        <p class="kpi__value">-</p><p class="kpi__note">Memuat fasilitas...</p>
+      </article>
+    </section>
+
+    <div class="workspace">
+      <section class="panel map-panel" aria-labelledby="map-title">
+        <h2 id="map-title" class="panel__title">Peta Sungai Kapuas, Putussibau</h2>
+        <div id="map" class="map" aria-label="Peta titik sungai, node sensor, zona genangan, dan fasilitas"></div>
+      </section>
+
+      <section class="panel alerts" aria-labelledby="alerts-title">
+        <h2 id="alerts-title" class="panel__title">Alert aktif, urut prioritas</h2>
+        <ol class="alerts__list" id="alerts-list"><li class="empty">Memuat alert...</li></ol>
+      </section>
+    </div>
+
+    <div class="details">
+      <section class="panel" aria-labelledby="priority-title">
+        <div class="panel__head">
+          <h2 id="priority-title" class="panel__title">Fasilitas prioritas dekat zona genangan <span class="sim-tag">SIMULASI</span></h2>
+          <label class="radius">Jarak dari genangan
+            <select id="radius">
+              <option value="500">500 m</option>
+              <option value="1000" selected>1.000 m</option>
+              <option value="2000">2.000 m</option>
+            </select>
+          </label>
+        </div>
+        <p class="panel__note">Urutan: rumah sakit, klinik, praktik dokter/pustu, kantor pemerintahan, sekolah; lalu jarak terdekat. Jarak 0 m berarti di dalam zona.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Fasilitas</th><th scope="col">Jenis</th><th scope="col" class="num">Jarak ke genangan</th></tr></thead>
+            <tbody id="priority-body"><tr><td colspan="3" class="empty">Memuat fasilitas prioritas...</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="chart-title">
+        <h2 id="chart-title" class="panel__title">Debit Sungai Kapuas di Putussibau: 30 hari terakhir dan prakiraan 7 hari (m³/s)</h2>
+        <div id="chart" class="chart"><p class="empty">Memuat data debit...</p></div>
+        <p class="panel__note">Garis ambang siaga ditambahkan setelah Peran 1 menetapkan ambang debit.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>Data debit: <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (GloFAS, CC BY 4.0). Prakiraan cuaca: BMKG (Badan Meteorologi, Klimatologi, dan Geofisika). Peta dan fasilitas: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL.</p>
+    <p>Prototipe pembelajaran SK3104 IT in Disaster Management. Debit GloFAS adalah keluaran model (~5 km) dan bisa meleset dari lokasi sungai sebenarnya.</p>
+  </footer>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="app.js" defer></script>
+</body>
+</html>

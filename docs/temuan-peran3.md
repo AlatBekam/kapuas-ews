@@ -24,6 +24,10 @@ Terakhir diperbarui: 6 Desember 2026.
 | K-07 | Parser diuji tanpa jaringan dan tanpa DB. | 6 unit test lolos (`python -m unittest discover -s db/ingest`). | Lampiran |
 | K-08 | Keamanan dasar: password DB acak di `.env` (tidak masuk Git), port DB dan broker hanya terbuka ke `127.0.0.1`, kode adm4 divalidasi regex sebelum dipakai. | `.gitignore`, `docker-compose.yml`, `ADM4_RE` di `bmkg_forecast.py`. | 4 |
 | K-09 | Atribusi dan batas tiap sumber tercatat. | `db/README.md`: Open-Meteo (CC BY 4.0, 600/menit), BMKG (60/menit/IP, wajib atribusi), OSM (ODbL). | 2, 5 |
+| K-10 | Dashboard tetap menampilkan data terakhir saat DB mati, memberi banner peringatan, dan pulih sendiri saat DB kembali (brief R4: bukan peta kosong). | Uji 6 Des 2026 15.15 WIB: `docker compose stop db-cloud` → banner "Tidak terhubung ke basis data sejak 15.15 WIB", peta 89 elemen, tabel 35 baris, KPI debit tetap tampil; `start db-cloud` → banner hilang. | 5, 6 |
+| K-11 | Leaflet disimpan lokal di repo, tidak dari CDN, sehingga peta tetap bisa digambar saat internet putus. Keaslian file dicek. | Hash SHA-256 `leaflet.js` dan `leaflet.css` 1.9.4 identik di unpkg, jsDelivr, dan cdnjs. | 4, 5 |
+| K-12 | Aksesibilitas terukur: kontras semua pasangan warna 6,2:1 sampai 15,6:1 (syarat 4,5:1); status selalu warna + bentuk + label; semua kontrol bisa dicapai keyboard dengan fokus 3 px; target sentuh 44 px; tidak ada luapan horizontal di lebar 500 px. | Alat cek kontras WCAG; pemeriksaan di browser (fokus, ukuran target, `scrollWidth`). | 5 |
+| K-13 | Keamanan dashboard: teks dari data (nama OSM) selalu lewat `textContent` (anti-XSS); parameter `radius` divalidasi 100-5000 m; server hanya di `127.0.0.1`; tiga variasi path traversal ke `.env`/`schema.sql` ditolak (404). | `app.js`, `server.py`, 3 unit test `test_server.py`, uji `curl --path-as-is`. | 4 |
 
 ## 2. Keterbatasan
 
@@ -41,6 +45,10 @@ Terakhir diperbarui: 6 Desember 2026.
 | T-10 | Worker ingest dijalankan manual, belum terjadwal otomatis. | Data bisa basi bila lupa dijalankan; banner "data terakhir" yang menandainya. | 4, 7 | Diterima untuk prototipe |
 | T-11 | Overpass API publik sempat 502 (Bad Gateway). | Impor OSM tidak boleh dijalankan saat demo; ketergantungan pada layanan eksternal adalah SPOF untuk impor (bukan untuk dashboard). | 4, 6 | Selesai (mitigasi: data sudah di DB) |
 | T-12 | Bukti indeks diukur pada data kecil (86 fasilitas, 1 zona). Rencana kueri bisa berubah setelah data desa masuk. | `EXPLAIN` perlu diulang untuk ketiga kueri. | 5 | Terbuka |
+| T-13 | Peta dasar (tile OSM) diambil dari internet. Saat internet putus, latar peta kosong (warna kertas), tetapi layer milik sendiri (sungai, zona, fasilitas, node) tetap tampil dari API lokal. | Peta kurang konteks saat offline. Belum diuji dengan internet benar-benar dimatikan. | 4, 6 | Terbuka: uji saat gladi |
+| T-14 | Status tertinggi masih "Belum dapat ditentukan" karena belum ada pembacaan node (Peran 2) dan prediksi model (Peran 1). Teks tindakan per level adalah rumusan prototipe, bukan SOP resmi BPBD. | Demo status dan alert berjenjang menunggu data Peran 1 dan 2. | 1, 5 | Terbuka: integrasi Peran 1 dan 2 |
+| T-15 | Server dashboard memakai `http.server` bawaan Python: satu proses, tanpa autentikasi dan TLS, hanya bisa diakses dari laptop yang sama. | Cukup untuk prototipe di satu laptop demo; bukan untuk penggunaan jaringan. | 4, 7 | Diterima untuk prototipe |
+| T-16 | Uji tampilan HP dilakukan di lebar 500 px (batas minimum jendela browser saat pengujian), bukan 390 px. | Lebar HP sangat kecil belum terbukti. | 5 | Terbuka (prioritas rendah: target utama proyektor) |
 
 ## 3. Keputusan desain
 
@@ -52,6 +60,10 @@ Terakhir diperbarui: 6 Desember 2026.
 | D-04 | Lebar zona genangan SIMULASI 500 m dari garis sungai, radius 10 km dari Putussibau. | Asumsi untuk prototipe karena tidak ada data observasi; dinyatakan eksplisit. | 2, 5 | Selesai (lihat T-02) |
 | D-05 | Ingest menulis ke db-cloud; dashboard membaca db-cloud. | Sesuai pemetaan brief: "Cloud = PostGIS kedua dan dashboard". | 4 | Selesai |
 | D-06 | Waktu disimpan UTC (`timestamptz`), ditampilkan WIB. | Ketentuan brief R4; menghindari salah tafsir zona waktu antarsumber. | 5 | Selesai |
+| D-07 | Gaya visual tenang, latar terang, kontras tinggi (bukan tema gelap "ruang kendali"). Dial ENERGY 1 / RHYTHM 2 / MOTION 1. | Proyektor kelas memudarkan latar gelap; brief menilai keterbacaan dalam 5 detik. Detail di `dashboard/DESIGN.md`. | 5 | Selesai |
+| D-08 | Motif "tepi putus-putus = SIMULASI" dipakai konsisten (label, KPI, zona di peta, node). | Penguji membedakan data nyata dan simulasi tanpa membaca legenda; aturan label SIMULASI brief terpenuhi secara visual dan teks. | 5 | Selesai |
+| D-09 | API memakai `http.server` bawaan Python, tanpa framework. | Tidak menambah dependensi ke `requirements.txt` milik bersama; tiga endpoint baca-saja cukup. | 4 | Selesai |
+| D-10 | Font sistem (Segoe UI), tanpa Google Fonts. | Dashboard harus tetap tampil saat internet putus (uji gangguan R5). | 5 | Selesai |
 
 ## 4. Bukti untuk Bab 5
 
@@ -73,3 +85,7 @@ Kueri `ST_Intersects` dan `ST_Buffer`: menyusul setelah tabel `villages` terisi.
 - [ ] Tulis alasan radius 1.000 m (D-03).
 - [ ] Konfirmasi arti field `tp` BMKG (T-06).
 - [ ] Opsional: ganti zona SIMULASI dengan digitasi citra banjir nyata (T-02).
+- [ ] Uji 5 detik dashboard pada 2 orang di luar kelompok (6 pertanyaan review UI, Lampiran D brief), catat hasilnya.
+- [ ] Tangkapan layar dashboard untuk Bab 5 (setelah data node/prediksi masuk, supaya status dan alert berjenjang terlihat) (T-14).
+- [ ] Uji peta saat internet benar-benar putus (T-13).
+- [ ] Pilih tiga keputusan desain untuk Bab 5. Usulan: D-01 (Leaflet), D-07 (gaya terang untuk proyektor), D-08 (motif SIMULASI).
