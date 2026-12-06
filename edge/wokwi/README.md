@@ -7,7 +7,7 @@ produsen pesan**: kontrak JSON & topik sama, jadi `subscriber.py`, `sync.py`,
 ## Alur
 ```
 Wokwi ESP32 --(WiFi virtual, internet)--> broker publik
-   --(edge/relay.py: buang prefix, teruskan)--> mosquitto lokal
+   --(bridge di edge/mosquitto/mosquitto.conf: buang prefix, teruskan)--> mosquitto lokal
    --> subscriber.py --> db-fog --> sync.py --> db-cloud --> dashboard
 ```
 
@@ -24,10 +24,11 @@ Wokwi ESP32 --(WiFi virtual, internet)--> broker publik
    Topik publik anonim — prefix acak menghindari tabrakan dengan orang lain.
 4. Start simulator. Firmware masuk mode `Wokwi-GUEST`; potensiometer mengatur muka air,
    tombol menambah +40 cm ("surge"), LED/buzzer menyala saat level > 0.
-5. Di host (WSL) jalankan relay dengan prefix yang sama:
-   ```
-   PREFIX=kapuas-demo-abc123 python3 edge/relay.py
-   ```
+5. Bridge native sudah ada di `edge/mosquitto/mosquitto.conf`
+   (`topic # in 1 kapuas/ <prefix>/`). Pastikan prefix di config **sama** dengan
+   `TOPIC_ROOT` firmware, lalu restart broker: `docker compose restart mosquitto`.
+   Alternatif tanpa mengubah broker: jalankan `PREFIX=<prefix> python3 edge/relay.py`
+   (bridge sebagai proses terpisah, bukan di mosquitto).
 6. Jalankan `subscriber.py` (ke db-fog) lalu `sync.py` seperti biasa; dashboard
    menampilkan `readings` node01 dari ESP.
 
