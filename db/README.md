@@ -21,6 +21,7 @@ python db/ingest/bmkg_forecast.py                 # prakiraan semua desa di tabe
 python db/ingest/bmkg_forecast.py 61.06.01.2001   # atau desa tertentu (format adm4)
 
 python db/ingest/osm_flood_zone_sim.py            # zona genangan SIMULASI (buffer 500 m Sungai Kapuas OSM)
+python db/ingest/osm_facilities.py                # fasilitas Kapuas Hulu dari OSM (sekolah, RS, klinik, dokter, kantor)
 
 python -m unittest discover -s db/ingest          # uji parser, tanpa jaringan dan DB
 ```
