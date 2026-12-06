@@ -25,7 +25,7 @@ const fmtDec = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 });
 const wib = (iso) => `${fmtTime.format(new Date(iso))} WIB`;
 const $ = (id) => document.getElementById(id);
 
-const state = { overview: null, priority: null, apiDownSince: null, facilityLayers: new Map() };
+const state = { overview: null, priority: null, villages: null, villageLayersAdded: false, apiDownSince: null, facilityLayers: new Map() };
 
 // ---------- bentuk status: warna selalu ditemani bentuk dan label ----------
 const SHAPES = [
@@ -156,6 +156,47 @@ function renderKPIs(ov, priority) {
     const radius = Number($("radius").value);
     setKPI("kpi-facilities", fmtNum.format(priority.length), `dalam ${fmtNum.format(radius)} m dari zona genangan`);
   }
+
+  const v = state.villages;
+  if (v && v.total_villages === 0) {
+    setKPI("kpi-villages", "-", "Data desa belum tersedia. Jalankan impor batas desa BIG.");
+  } else if (v) {
+    const props = v.villages.features.map((f) => f.properties);
+    const flooded = props.filter((p) => p.flood_pct !== null).length;
+    const inZone = props.filter((p) => p.in_zone).length;
+    setKPI("kpi-villages", fmtNum.format(flooded), `${fmtNum.format(inZone)} desa di zona waspada ${fmtNum.format(v.zone_m / 1000)} km`);
+  }
+}
+
+// ---------- tabel desa prioritas ----------
+function renderVillages(v) {
+  const body = $("villages-body");
+  const props = v ? v.villages.features.map((f) => f.properties) : [];
+  if (!props.length) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 5;
+    td.className = "empty";
+    td.textContent = v && v.total_villages === 0
+      ? "Data desa belum tersedia. Jalankan impor batas desa BIG (db/ingest/big_villages.py)."
+      : "Tidak ada desa di zona waspada maupun beririsan dengan zona genangan.";
+    tr.append(td);
+    body.replaceChildren(tr);
+    return;
+  }
+  body.replaceChildren(...props.map((p) => {
+    const tr = document.createElement("tr");
+    const rain = p.rain_24h_mm === null ? "belum ada prakiraan" : `${fmtDec.format(p.rain_24h_mm)} mm`;
+    const cells = [p.name, p.district, p.flood_pct === null ? "-" : `${fmtDec.format(p.flood_pct)}%`,
+      p.dist_m === 0 ? "titik pantau di desa ini" : p.dist_m < 1000 ? `${fmtNum.format(p.dist_m)} m` : `${fmtDec.format(p.dist_m / 1000)} km`, rain];
+    cells.forEach((text, i) => {
+      const td = document.createElement("td");
+      td.textContent = text;
+      if (i >= 2) td.className = "num";
+      tr.append(td);
+    });
+    return tr;
+  }));
 }
 
 // ---------- alert teragregasi ----------
@@ -178,6 +219,13 @@ function buildAlerts(ov, priority) {
     for (const f of priority) counts[f.category] = (counts[f.category] || 0) + 1;
     const parts = Object.entries(counts).map(([c, n]) => `${n} ${CATEGORY[c] || c}`.toLowerCase());
     alerts.push({ level: st.level, title: `${LEVELS[st.level].label}: ${priority.length} fasilitas perlu disiapkan`, body: `${parts.join(", ")} dekat zona genangan. SIMULASI.` });
+  }
+  if (st && st.level >= 1 && state.villages) {
+    const flooded = state.villages.villages.features.filter((f) => f.properties.flood_pct !== null);
+    if (flooded.length) {
+      const names = flooded.slice(0, 3).map((f) => f.properties.name).join(", ");
+      alerts.push({ level: st.level, title: `${LEVELS[st.level].label}: ${flooded.length} desa beririsan zona genangan`, body: `Terbesar: ${names}. SIMULASI.` });
+    }
   }
   for (const it of freshnessItems(ov)) {
     if (it.stale) alerts.push({ level: "ops", title: `Data perlu diperbarui: ${it.label}`, body: it.error ? `Error terakhir: ${it.error}` : `Terakhir: ${it.value}.` });
@@ -291,6 +339,8 @@ function addLegend() {
     const div = L.DomUtil.create("div", "legend");
     div.innerHTML =
       '<div><span class="swatch-zone"></span>Zona genangan (SIMULASI)</div>' +
+      '<div><span class="swatch-zone-waspada"></span>Zona waspada dari titik pantau</div>' +
+      '<div><span class="swatch-village"></span>Desa beririsan genangan (SIMULASI)</div>' +
       `<div>${shapeSVG(0, { size: 14 })}Normal ${shapeSVG(1, { size: 14 })}Waspada ${shapeSVG(2, { size: 14 })}Siaga ${shapeSVG(3, { size: 14 })}Awas</div>` +
       `<div>${shapeSVG(null, { size: 14, dashed: true })}Node sensor (SIMULASI, tepi putus-putus)</div>` +
       '<div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#1C2430"/></svg>Fasilitas prioritas <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="#FFFFFF" stroke="#4A5361" stroke-width="2"/></svg>lainnya</div>';
@@ -334,6 +384,24 @@ async function loadMap() {
   highlightPriority();
 }
 
+// Layer desa dan zona waspada ditambahkan sekali, setelah data desa pertama kali berhasil dimuat.
+function addVillageLayers(v) {
+  if (state.villageLayersAdded || !v || !v.villages.features.length) return;
+  L.geoJSON(v.zone, { style: { color: "#1F5A85", weight: 2, fill: false }, interactive: false }).addTo(map);
+  L.geoJSON(v.villages, {
+    style: (f) => (f.properties.flood_pct !== null
+      ? { color: "#1C2430", weight: 1.5, dashArray: "4 3", fillColor: "#1C2430", fillOpacity: 0.06 }
+      : { color: "#4A5361", weight: 1, fill: false }),
+    onEachFeature: (f, l) => {
+      const p = f.properties;
+      l.bindPopup(popup([p.name, `Kec. ${p.district}`,
+        p.flood_pct === null ? "Di zona waspada" : `Tergenang ${fmtDec.format(p.flood_pct)}% (SIMULASI)`,
+        p.rain_24h_mm === null ? "Prakiraan hujan BMKG belum ada" : `Hujan 24 jam (BMKG): ${fmtDec.format(p.rain_24h_mm)} mm`]));
+    },
+  }).addTo(map).bringToBack();
+  state.villageLayersAdded = true;
+}
+
 function highlightPriority() {
   const near = new Set((state.priority || []).map((r) => r.osm_id));
   for (const [id, m] of state.facilityLayers) {
@@ -359,9 +427,12 @@ function renderBanner() {
 async function refresh() {
   try {
     const radius = $("radius").value;
-    const [ov, priority] = await Promise.all([fetchJSON("/api/overview"), fetchJSON(`/api/priority?radius=${radius}`)]);
+    const [ov, priority, villages] = await Promise.all([
+      fetchJSON("/api/overview"), fetchJSON(`/api/priority?radius=${radius}`), fetchJSON("/api/villages"),
+    ]);
     state.overview = ov;
     state.priority = priority;
+    state.villages = villages;
     state.apiDownSince = null;
   } catch (err) {
     console.warn("Gagal memuat data:", err);
@@ -374,8 +445,10 @@ async function refresh() {
   renderKPIs(state.overview, state.priority);
   renderAlerts(state.overview, state.priority);
   renderPriority(state.priority || []);
+  renderVillages(state.villages);
   renderChart(state.overview.discharge);
   highlightPriority();
+  addVillageLayers(state.villages);
 }
 
 async function loadMapWithRetry() {

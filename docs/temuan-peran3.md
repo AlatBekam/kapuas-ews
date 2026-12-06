@@ -18,15 +18,17 @@ Terakhir diperbarui: 6 Desember 2026.
 | K-01 | Ingest idempoten: menjalankan ulang tidak menggandakan data (`ON CONFLICT`). | Open-Meteo dijalankan 2×: tetap 37 baris. Fasilitas OSM 2×: tetap 86 baris, 86 `osm_id` unik. | 4, 5 |
 | K-02 | Setiap percobaan ingest tercatat di `source_status` (waktu sukses terakhir, error). Dasar banner "data terakhir" saat sumber gagal. | Baris `open_meteo_flood` tercatat, `last_error` kosong. | 5 |
 | K-03 | Dashboard membaca dari DB sendiri, bukan memanggil API dari browser. Gangguan API tidak membuat peta kosong. | Overpass sempat 502 saat impor ulang; data di DB tetap utuh karena skrip berhenti tanpa menulis. | 4, 5 |
-| K-04 | Indeks spasial terbukti dipakai pada kueri `ST_DWithin`. | `EXPLAIN ANALYZE`: `Index Scan using facilities_geog_idx`, 19,4 ms (lihat bagian 4). | 5 |
+| K-04 | Indeks spasial terbukti dipakai pada **ketiga** kueri PostGIS. | `EXPLAIN ANALYZE`: `ST_Intersects` dan `ST_Buffer` memakai `villages_geom_idx` (14,6 ms, 13,3 ms); `ST_DWithin` memakai `facilities_geog_idx` (19,5 ms). Lihat bagian 4. | 5 |
 | K-05 | HTTP dengan exponential backoff untuk 429/5xx dan gangguan jaringan; satu titik/desa gagal tidak menghentikan yang lain. | `db/ingest/common.py` (`get_json`), loop per titik/desa di worker. | 4 |
 | K-06 | Koordinat tidak ditulis di kode: worker membaca titik dari `river_points`, desa dari `villages`. | `open_meteo_flood.py`, `bmkg_forecast.py`, `osm_flood_zone_sim.py`. | 5 |
-| K-07 | Parser diuji tanpa jaringan dan tanpa DB. | 6 unit test lolos (`python -m unittest discover -s db/ingest`). | Lampiran |
+| K-07 | Parser diuji tanpa jaringan dan tanpa DB. | 7 unit test `db/ingest` + 3 unit test `dashboard` lolos. | Lampiran |
 | K-08 | Keamanan dasar: password DB acak di `.env` (tidak masuk Git), port DB dan broker hanya terbuka ke `127.0.0.1`, kode adm4 divalidasi regex sebelum dipakai. | `.gitignore`, `docker-compose.yml`, `ADM4_RE` di `bmkg_forecast.py`. | 4 |
 | K-09 | Atribusi dan batas tiap sumber tercatat. | `db/README.md`: Open-Meteo (CC BY 4.0, 600/menit), BMKG (60/menit/IP, wajib atribusi), OSM (ODbL). | 2, 5 |
 | K-10 | Dashboard tetap menampilkan data terakhir saat DB mati, memberi banner peringatan, dan pulih sendiri saat DB kembali (brief R4: bukan peta kosong). | Uji 6 Des 2026 15.15 WIB: `docker compose stop db-cloud` → banner "Tidak terhubung ke basis data sejak 15.15 WIB", peta 89 elemen, tabel 35 baris, KPI debit tetap tampil; `start db-cloud` → banner hilang. | 5, 6 |
 | K-11 | Leaflet disimpan lokal di repo, tidak dari CDN, sehingga peta tetap bisa digambar saat internet putus. Keaslian file dicek. | Hash SHA-256 `leaflet.js` dan `leaflet.css` 1.9.4 identik di unpkg, jsDelivr, dan cdnjs. | 4, 5 |
 | K-12 | Aksesibilitas terukur: kontras semua pasangan warna 6,2:1 sampai 15,6:1 (syarat 4,5:1); status selalu warna + bentuk + label; semua kontrol bisa dicapai keyboard dengan fokus 3 px; target sentuh 44 px; tidak ada luapan horizontal di lebar 500 px. | Alat cek kontras WCAG; pemeriksaan di browser (fokus, ukuran target, `scrollWidth`). | 5 |
+| K-14 | **Dua Open API nyata terbukti berjalan ke DB**: Open-Meteo Flood (37 hari debit) dan BMKG (5.358 prakiraan untuk 282 desa, tidak ada desa terlewat). Syarat brief R4 terpenuhi. | `source_status`: `open_meteo_flood` dan `bmkg_forecast` sukses tanpa error, 6 Des 2026. | 2, 5 |
+| K-15 | Batas desa resmi BIG diambil otomatis dari layanan publik (tanpa unduh manual); kode desa `KDEPUM` langsung menjadi kunci penghubung ke BMKG. 282 desa, 23 kecamatan, semua geometri valid. Kueri `ST_Buffer` memakai data yang seluruhnya nyata. | `db/ingest/big_villages.py`; verifikasi `ST_IsValid` di DB. | 2, 5 |
 | K-13 | Keamanan dashboard: teks dari data (nama OSM) selalu lewat `textContent` (anti-XSS); parameter `radius` divalidasi 100-5000 m; server hanya di `127.0.0.1`; tiga variasi path traversal ke `.env`/`schema.sql` ditolak (404). | `app.js`, `server.py`, 3 unit test `test_server.py`, uji `curl --path-as-is`. | 4 |
 
 ## 2. Keterbatasan
@@ -39,15 +41,17 @@ Terakhir diperbarui: 6 Desember 2026.
 | T-04 | OSM di Kapuas Hulu tidak lengkap: se-kabupaten hanya 1 rumah sakit, 3 klinik, 3 praktik dokter, 8 kantor pemerintahan, 71 sekolah. Banyak puskesmas kemungkinan belum terpetakan. | Daftar fasilitas prioritas bisa melewatkan fasilitas nyata. | 2 | Selesai (tercatat) |
 | T-05 | Penandaan OSM tidak konsisten: "Puskesmas Pembantu Desa Nanga Sambus" bertag `doctors`, bukan `clinic`. | Kategori `doctors` di data ini juga mencakup pustu. | 2 | Selesai (tercatat) |
 | T-06 | Field `tp` BMKG tidak didefinisikan di halaman resmi data.bmkg.go.id; dianggap curah hujan (mm) mengikuti repo infoBMKG. | Interpretasi hujan bisa keliru bila asumsi salah. | 2 | Terbuka: konfirmasi dari repo infoBMKG |
-| T-07 | Worker BMKG belum diuji untuk desa Kapuas Hulu (tabel `villages` belum terisi). | Sumber API kedua belum terbukti end-to-end. | 2, 5 | Terbuka: menunggu batas desa BIG |
+| T-07 | Worker BMKG perlu kode desa Kemendagri; awalnya tertahan karena tabel `villages` kosong. | Selesai: `villages` diimpor dari BIG, BMKG berjalan untuk 282 desa (lihat K-14). | 2, 5 | Selesai |
 | T-08 | Fasilitas yang dihapus dari OSM tidak ikut terhapus di DB (impor hanya menambah/memperbarui). | Data bisa usang bila impor diulang lama kemudian. | 7 | Diterima untuk prototipe |
 | T-09 | Gedung OSM berupa area disimpan sebagai titik pusat (centroid). | Jarak ke genangan dihitung dari pusat gedung, bukan tepinya. | 2 | Selesai (tercatat) |
 | T-10 | Worker ingest dijalankan manual, belum terjadwal otomatis. | Data bisa basi bila lupa dijalankan; banner "data terakhir" yang menandainya. | 4, 7 | Diterima untuk prototipe |
 | T-11 | Overpass API publik sempat 502 (Bad Gateway). | Impor OSM tidak boleh dijalankan saat demo; ketergantungan pada layanan eksternal adalah SPOF untuk impor (bukan untuk dashboard). | 4, 6 | Selesai (mitigasi: data sudah di DB) |
-| T-12 | Bukti indeks diukur pada data kecil (86 fasilitas, 1 zona). Rencana kueri bisa berubah setelah data desa masuk. | `EXPLAIN` perlu diulang untuk ketiga kueri. | 5 | Terbuka |
+| T-12 | Bukti indeks diukur pada data kecil (86 fasilitas, 1 zona, 282 desa). | Setelah data desa masuk, `EXPLAIN` diulang: ketiga kueri tetap memakai indeks (K-04). | 5 | Selesai |
 | T-13 | Peta dasar (tile OSM) diambil dari internet. Saat internet putus, latar peta kosong (warna kertas), tetapi layer milik sendiri (sungai, zona, fasilitas, node) tetap tampil dari API lokal. | Peta kurang konteks saat offline. Belum diuji dengan internet benar-benar dimatikan. | 4, 6 | Terbuka: uji saat gladi |
 | T-14 | Status tertinggi masih "Belum dapat ditentukan" karena belum ada pembacaan node (Peran 2) dan prediksi model (Peran 1). Teks tindakan per level adalah rumusan prototipe, bukan SOP resmi BPBD. | Demo status dan alert berjenjang menunggu data Peran 1 dan 2. | 1, 5 | Terbuka: integrasi Peran 1 dan 2 |
 | T-15 | Server dashboard memakai `http.server` bawaan Python: satu proses, tanpa autentikasi dan TLS, hanya bisa diakses dari laptop yang sama. | Cukup untuk prototipe di satu laptop demo; bukan untuk penggunaan jaringan. | 4, 7 | Diterima untuk prototipe |
+| T-17 | Batas desa BIG adalah data 2023 (metadata `TASWIL1000020230928`) dan dikirim dalam koordinat 3D (Z) sehingga harus dipaksa 2D (`ST_Force2D`); poligon dirapikan `ST_MakeValid`. Layanan BIG tidak menyatakan lisensi; atribusi "Sumber: BIG" tetap dicantumkan. Di peta, batas desa disederhanakan ~30 m supaya ringan; perhitungan luas memakai geometri asli. | Batas desa bisa berbeda dari kondisi terbaru; tampilan batas di peta sedikit kurang presisi. | 2 | Selesai (tercatat) |
+| T-18 | Persentase desa tergenang (kueri 1) dan daftar desa beririsan genangan diturunkan dari zona SIMULASI. Prakiraan hujan dihitung dengan menjumlah `tp` BMKG 24 jam ke depan (bergantung asumsi T-06). | Wajib label SIMULASI; angka hujan perlu disebut sebagai asumsi. | 3, 5 | Selesai (tercatat) |
 | T-16 | Uji tampilan HP dilakukan di lebar 500 px (batas minimum jendela browser saat pengujian), bukan 390 px. | Lebar HP sangat kecil belum terbukti. | 5 | Terbuka (prioritas rendah: target utama proyektor) |
 
 ## 3. Keputusan desain
@@ -63,6 +67,7 @@ Terakhir diperbarui: 6 Desember 2026.
 | D-07 | Gaya visual tenang, latar terang, kontras tinggi (bukan tema gelap "ruang kendali"). Dial ENERGY 1 / RHYTHM 2 / MOTION 1. | Proyektor kelas memudarkan latar gelap; brief menilai keterbacaan dalam 5 detik. Detail di `dashboard/DESIGN.md`. | 5 | Selesai |
 | D-08 | Motif "tepi putus-putus = SIMULASI" dipakai konsisten (label, KPI, zona di peta, node). | Penguji membedakan data nyata dan simulasi tanpa membaca legenda; aturan label SIMULASI brief terpenuhi secara visual dan teks. | 5 | Selesai |
 | D-09 | API memakai `http.server` bawaan Python, tanpa framework. | Tidak menambah dependensi ke `requirements.txt` milik bersama; tiga endpoint baca-saja cukup. | 4 | Selesai |
+| D-11 | Zona waspada `ST_Buffer` 5 km dari titik pantau Putussibau. | **Alasan belum ditulis** (usulan: mencakup kota Putussibau dan desa hilir terdekat yang perlu peringatan dini lebih dulu; 13 desa). | 5 | Terbuka: Peran 3 tulis alasan |
 | D-10 | Font sistem (Segoe UI), tanpa Google Fonts. | Dashboard harus tetap tampil saat internet putus (uji gangguan R5). | 5 | Selesai |
 
 ## 4. Bukti untuk Bab 5
@@ -76,12 +81,27 @@ Index Scan using facilities_geog_idx on facilities f
 Execution Time: 19.441 ms
 ```
 
-Kueri `ST_Intersects` dan `ST_Buffer`: menyusul setelah tabel `villages` terisi.
+**Kueri `ST_Intersects`**: desa beririsan zona genangan SIMULASI, 13 desa (terbesar Tanjung Jati 35,4%, Kedamin Hulu 30,6%, Hilir Kantor 28,3%).
+
+```
+Index Scan using villages_geom_idx on villages v
+  Index Cond: (geom && z.geom)
+Execution Time: 14.554 ms
+```
+
+**Kueri `ST_Buffer`**: desa di zona waspada 5 km dari titik pantau, 13 desa (terdekat Putussibau Kota, Kedamin Hilir, Tanjung Jati). Data nyata seluruhnya.
+
+```
+Index Scan using villages_geom_idx on villages v
+  Index Cond: (geom && (... st_buffer(... river_points.geom ..., '5000') ...)::geometry)
+Execution Time: 13.296 ms
+```
 
 ## 5. Tindak lanjut terbuka
 
-- [ ] Batas desa Kapuas Hulu dari BIG (berkas ke `db/data/raw/`), lalu impor ke `villages` (T-07).
-- [ ] Kueri `ST_Intersects` dan `ST_Buffer` + `EXPLAIN` ketiga kueri (T-12).
+- [x] Batas desa Kapuas Hulu dari BIG, impor ke `villages`, BMKG untuk 282 desa (T-07).
+- [x] Kueri `ST_Intersects` dan `ST_Buffer` + `EXPLAIN` ketiga kueri (T-12).
+- [ ] Tulis alasan zona waspada 5 km (D-11).
 - [ ] Tulis alasan radius 1.000 m (D-03).
 - [ ] Konfirmasi arti field `tp` BMKG (T-06).
 - [ ] Opsional: ganti zona SIMULASI dengan digitasi citra banjir nyata (T-02).

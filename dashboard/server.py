@@ -8,6 +8,7 @@ Endpoint:
   GET /api/overview            status sumber, pembacaan node terakhir, prediksi terakhir, debit
   GET /api/map                 layer peta (GeoJSON): titik sungai, node, zona genangan, fasilitas
   GET /api/priority?radius=m   fasilitas dalam radius meter dari zona genangan (kueri 2 di db/queries.sql)
+  GET /api/villages?zone=m     desa di zona waspada (kueri 3) dan desa beririsan genangan (kueri 1), plus hujan 24 jam BMKG
 """
 import json
 import os
@@ -23,7 +24,8 @@ from common import connect  # noqa: E402  (koneksi DB yang sama dengan worker in
 
 HOST = "127.0.0.1"   # hanya bisa diakses dari laptop ini
 PORT = int(os.environ.get("DASHBOARD_PORT", "8080"))   # 8000 sering dipakai svchost di Windows
-RADIUS_DEFAULT, RADIUS_MIN, RADIUS_MAX = 1000, 100, 5000
+RADIUS = ("radius", 1000, 100, 5000)     # (nama, default, min, maks) jarak fasilitas ke genangan, meter
+ZONE = ("zone", 5000, 1000, 20000)        # radius zona waspada dari titik pantau, meter
 
 OVERVIEW_SQL = """
 SELECT json_build_object(
@@ -73,19 +75,65 @@ SELECT coalesce(json_agg(t), '[]') FROM (
 """
 
 
-def parse_radius(query_string):
-    """Radius meter dari query string; nilai di luar batas atau bukan angka ditolak (ValueError)."""
-    values = parse_qs(query_string).get("radius")
+# Kueri 3 (ST_Buffer) + kueri 1 (ST_Intersects) di db/queries.sql, digabung dengan hujan 24 jam BMKG per desa.
+# Geometri disederhanakan (~30 m) supaya ringan dikirim ke browser; perhitungan luas memakai geometri asli.
+VILLAGES_SQL = """
+WITH zw AS (
+  SELECT geom AS titik, ST_Buffer(geom::geography, %(zone)s)::geometry AS geom
+  FROM river_points WHERE point_id = 'kapuas_putussibau'
+), flood AS (
+  SELECT v.village_id,
+         round((100 * sum(ST_Area(ST_Intersection(v.geom, z.geom)::geography)) / ST_Area(v.geom::geography))::numeric, 1) AS pct,
+         bool_or(z.simulated) AS sim
+  FROM villages v JOIN flood_zones z ON ST_Intersects(v.geom, z.geom)
+  GROUP BY v.village_id, v.geom
+), rain AS (
+  SELECT adm4, round(sum(rain_mm)::numeric, 1) AS mm, count(*) AS n, max(fetched_utc) AS fetched
+  FROM weather_forecast
+  WHERE valid_utc >= now() AND valid_utc < now() + interval '24 hours'
+  GROUP BY adm4
+), sel AS (
+  SELECT v.village_id, v.name, v.district, v.geom,
+         ST_Intersects(v.geom, zw.geom) AS in_zone,
+         round(ST_Distance(v.geom::geography, zw.titik::geography))::int AS dist_m,
+         f.pct, f.sim, r.mm, r.n, r.fetched
+  FROM villages v CROSS JOIN zw
+  LEFT JOIN flood f ON f.village_id = v.village_id
+  LEFT JOIN rain r ON r.adm4 = v.village_id
+  WHERE ST_Intersects(v.geom, zw.geom) OR f.village_id IS NOT NULL
+)
+SELECT json_build_object(
+  'zone_m', %(zone)s,
+  'total_villages', (SELECT count(*) FROM villages),
+  'zone', (SELECT json_build_object('type', 'Feature', 'geometry', ST_AsGeoJSON(geom, 5)::json,
+                                    'properties', json_build_object('zone_m', %(zone)s)) FROM zw),
+  'villages', json_build_object('type', 'FeatureCollection', 'features', coalesce((
+    SELECT json_agg(json_build_object(
+      'type', 'Feature',
+      'geometry', ST_AsGeoJSON(ST_SimplifyPreserveTopology(geom, 0.0003), 5)::json,
+      'properties', json_build_object(
+        'village_id', village_id, 'name', name, 'district', district, 'in_zone', in_zone, 'dist_m', dist_m,
+        'flood_pct', pct, 'flood_simulated', sim, 'rain_24h_mm', mm, 'rain_slots', n, 'rain_fetched_utc', fetched))
+      ORDER BY pct DESC NULLS LAST, dist_m)
+    FROM sel), '[]'::json))
+)
+"""
+
+
+def int_param(query_string, spec):
+    """Bilangan bulat dari query string sesuai spec (nama, default, min, maks); di luar batas ditolak (ValueError)."""
+    name, default, lo, hi = spec
+    values = parse_qs(query_string).get(name)
     if not values:
-        return RADIUS_DEFAULT
-    message = f"radius harus bilangan bulat {RADIUS_MIN}-{RADIUS_MAX} m"
+        return default
+    message = f"{name} harus bilangan bulat {lo}-{hi} m"
     try:
-        radius = int(values[0])
+        value = int(values[0])
     except ValueError:
         raise ValueError(message) from None
-    if not RADIUS_MIN <= radius <= RADIUS_MAX:
+    if not lo <= value <= hi:
         raise ValueError(message)
-    return radius
+    return value
 
 
 def query_json(sql, params=None):
@@ -99,7 +147,8 @@ class Handler(SimpleHTTPRequestHandler):
         routes = {
             "/api/overview": lambda: query_json(OVERVIEW_SQL),
             "/api/map": lambda: query_json(MAP_SQL),
-            "/api/priority": lambda: query_json(PRIORITY_SQL, {"radius": parse_radius(url.query)}),
+            "/api/priority": lambda: query_json(PRIORITY_SQL, {"radius": int_param(url.query, RADIUS)}),
+            "/api/villages": lambda: query_json(VILLAGES_SQL, {"zone": int_param(url.query, ZONE)}),
         }
         if url.path not in routes:
             return super().do_GET()   # file statis dari dashboard/static (aman dari path traversal)

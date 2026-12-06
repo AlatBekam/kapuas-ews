@@ -109,6 +109,9 @@ main { padding: 0 20px; }
 .empty { color: var(--ink-muted); font-size: 15px; }
 
 .details { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.panel--wide { grid-column: 1 / -1; }
+.legend .swatch-zone-waspada { display: inline-block; width: 14px; height: 10px; border: 2px solid var(--river); margin-right: 4px; vertical-align: -1px; }
+.legend .swatch-village { display: inline-block; width: 14px; height: 10px; border: 2px dashed var(--ink); margin-right: 4px; vertical-align: -1px; }
 .radius select { margin-left: 6px; padding: 4px 8px; font: inherit; border: 1px solid var(--ink-muted); border-radius: 4px; background: var(--surface); color: var(--ink); min-height: 44px; }
 /* Target sentuh minimum 44 px (R-03) untuk tombol zoom Leaflet */
 .leaflet-bar a, .leaflet-touch .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; font-size: 22px; }

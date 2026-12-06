@@ -2,6 +2,7 @@
 import datetime as dt
 import unittest
 
+from big_villages import parse_villages
 from bmkg_forecast import ADM4_RE, parse_bmkg
 from open_meteo_flood import parse_flood
 from osm_facilities import parse_facilities
@@ -57,6 +58,17 @@ class ParserTest(unittest.TestCase):
             ("node/1", "RSUD", "hospital", 112.93, 0.87),
             ("way/2", None, "school", 112.92, 0.86),
         ])
+
+    def test_villages_use_kdepum_and_reject_bad_codes(self):
+        poly = {"type": "Polygon", "coordinates": [[[112.9, 0.8], [113.0, 0.8], [113.0, 0.9], [112.9, 0.8]]]}
+        ok = {"features": [{"properties": {"KDEPUM": "61.06.01.2013", "WADMKD": "Banua Tanga", "WADMKC": "Putussibau Utara"}, "geometry": poly}]}
+        rows = parse_villages(ok)
+        self.assertEqual(rows[0][:3], ("61.06.01.2013", "Banua Tanga", "Putussibau Utara"))
+        bad = {"features": [{"properties": {"KDEPUM": "61.06.01"}, "geometry": poly}]}
+        with self.assertRaises(ValueError):
+            parse_villages(bad)
+        with self.assertRaises(ValueError):
+            parse_villages({"exceededTransferLimit": True, "features": []})
 
     def test_adm4_validation(self):
         self.assertTrue(ADM4_RE.match("61.06.01.2001"))

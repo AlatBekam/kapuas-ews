@@ -42,9 +42,9 @@
         <h2 class="kpi__label">Peluang lewat ambang (3 hari)</h2>
         <p class="kpi__value">-</p><p class="kpi__note">Memuat prediksi model...</p>
       </article>
-      <article class="kpi" id="kpi-villages">
-        <h2 class="kpi__label">Desa terdampak</h2>
-        <p class="kpi__value">-</p><p class="kpi__note">Data desa belum tersedia. Impor batas desa BIG untuk menampilkan desa terdampak.</p>
+      <article class="kpi kpi--sim" id="kpi-villages">
+        <h2 class="kpi__label">Desa beririsan genangan <span class="sim-tag">SIMULASI</span></h2>
+        <p class="kpi__value">-</p><p class="kpi__note">Memuat data desa...</p>
       </article>
       <article class="kpi kpi--sim" id="kpi-facilities">
         <h2 class="kpi__label">Fasilitas dekat genangan <span class="sim-tag">SIMULASI</span></h2>
@@ -90,11 +90,27 @@
         <div id="chart" class="chart"><p class="empty">Memuat data debit...</p></div>
         <p class="panel__note">Garis ambang siaga ditambahkan setelah Peran 1 menetapkan ambang debit.</p>
       </section>
+
+      <section class="panel panel--wide" aria-labelledby="villages-title">
+        <h2 id="villages-title" class="panel__title">Desa prioritas peringatan dini</h2>
+        <p class="panel__note" id="villages-note">Desa di zona waspada sekitar titik pantau Putussibau (batas desa BIG, data nyata) dan desa yang beririsan dengan zona genangan <span class="sim-tag">SIMULASI</span>. Hujan dari prakiraan BMKG 24 jam ke depan.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th scope="col">Desa</th><th scope="col">Kecamatan</th>
+              <th scope="col" class="num">Luas tergenang (SIMULASI)</th>
+              <th scope="col" class="num">Jarak ke titik pantau</th>
+              <th scope="col" class="num">Hujan 24 jam (BMKG)</th>
+            </tr></thead>
+            <tbody id="villages-body"><tr><td colspan="5" class="empty">Memuat data desa...</td></tr></tbody>
+          </table>
+        </div>
+      </section>
     </div>
   </main>
 
   <footer class="footer">
-    <p>Data debit: <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (GloFAS, CC BY 4.0). Prakiraan cuaca: BMKG (Badan Meteorologi, Klimatologi, dan Geofisika). Peta dan fasilitas: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL.</p>
+    <p>Data debit: <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (GloFAS, CC BY 4.0). Prakiraan cuaca: BMKG (Badan Meteorologi, Klimatologi, dan Geofisika). Peta dan fasilitas: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL. Batas desa: Badan Informasi Geospasial (BIG), data batas desa/kelurahan 2023.</p>
     <p>Prototipe pembelajaran SK3104 IT in Disaster Management. Debit GloFAS adalah keluaran model (~5 km) dan bisa meleset dari lokasi sungai sebenarnya.</p>
   </footer>
 
