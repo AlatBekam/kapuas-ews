@@ -1,0 +1,75 @@
+# Catatan Temuan Peran 3 (Basis Data & Dashboard)
+
+Log temuan selama pengerjaan, untuk bahan laporan dan persiapan tanya jawab. Diisi Peran 3, dibaca Peran 4 saat merakit laporan.
+
+- **Kelebihan**: hal yang bisa ditonjolkan di laporan dan showcase.
+- **Keterbatasan**: wajib ditulis jujur (brief: "menyebut batas data, batas model, dan angka yang tidak bagus").
+- **Keputusan desain**: pilihan yang perlu alasan (Bab 5 meminta tiga keputusan desain beserta alasannya).
+- Status: **Terbuka** = belum selesai / belum diputuskan, **Selesai** = sudah ada bukti.
+
+Terakhir diperbarui: 6 Desember 2026.
+
+---
+
+## 1. Kelebihan
+
+| ID | Temuan | Bukti | Bab |
+|---|---|---|---|
+| K-01 | Ingest idempoten: menjalankan ulang tidak menggandakan data (`ON CONFLICT`). | Open-Meteo dijalankan 2×: tetap 37 baris. Fasilitas OSM 2×: tetap 86 baris, 86 `osm_id` unik. | 4, 5 |
+| K-02 | Setiap percobaan ingest tercatat di `source_status` (waktu sukses terakhir, error). Dasar banner "data terakhir" saat sumber gagal. | Baris `open_meteo_flood` tercatat, `last_error` kosong. | 5 |
+| K-03 | Dashboard membaca dari DB sendiri, bukan memanggil API dari browser. Gangguan API tidak membuat peta kosong. | Overpass sempat 502 saat impor ulang; data di DB tetap utuh karena skrip berhenti tanpa menulis. | 4, 5 |
+| K-04 | Indeks spasial terbukti dipakai pada kueri `ST_DWithin`. | `EXPLAIN ANALYZE`: `Index Scan using facilities_geog_idx`, 19,4 ms (lihat bagian 4). | 5 |
+| K-05 | HTTP dengan exponential backoff untuk 429/5xx dan gangguan jaringan; satu titik/desa gagal tidak menghentikan yang lain. | `db/ingest/common.py` (`get_json`), loop per titik/desa di worker. | 4 |
+| K-06 | Koordinat tidak ditulis di kode: worker membaca titik dari `river_points`, desa dari `villages`. | `open_meteo_flood.py`, `bmkg_forecast.py`, `osm_flood_zone_sim.py`. | 5 |
+| K-07 | Parser diuji tanpa jaringan dan tanpa DB. | 6 unit test lolos (`python -m unittest discover -s db/ingest`). | Lampiran |
+| K-08 | Keamanan dasar: password DB acak di `.env` (tidak masuk Git), port DB dan broker hanya terbuka ke `127.0.0.1`, kode adm4 divalidasi regex sebelum dipakai. | `.gitignore`, `docker-compose.yml`, `ADM4_RE` di `bmkg_forecast.py`. | 4 |
+| K-09 | Atribusi dan batas tiap sumber tercatat. | `db/README.md`: Open-Meteo (CC BY 4.0, 600/menit), BMKG (60/menit/IP, wajib atribusi), OSM (ODbL). | 2, 5 |
+
+## 2. Keterbatasan
+
+| ID | Temuan | Dampak | Bab | Status |
+|---|---|---|---|---|
+| T-01 | Debit GloFAS adalah keluaran model (resolusi ~5 km), pengganti data muka air lokal yang terbatas. Titik sungai 0.856053, 112.925850 dipetakan Open-Meteo ke sel grid 0.875, 112.925 (~2 km ke utara), debit ~1.150 m³/s. | Debit bisa tidak mewakili lokasi persis. Peran 1 juga wajib menulis ini. | 2 | Selesai (tercatat) |
+| T-02 | **Zona genangan adalah SIMULASI**: buffer 500 m dari garis Sungai Kapuas (OSM), dipotong radius 10 km dari titik sungai, luas 33,94 km². Lebar 500 m adalah asumsi, bukan pengukuran. Tidak ada poligon genangan observasi untuk Kapuas Hulu. | Semua hasil turunan (desa terdampak, fasilitas dekat genangan) ikut SIMULASI dan wajib berlabel. | 2, 5 | Terbuka: bisa diganti digitasi citra Sentinel bila sempat |
+| T-03 | Hasil `ST_DWithin` (35 fasilitas dalam 1 km) diturunkan dari zona SIMULASI. | Wajib label SIMULASI di dashboard dan Bab 5. | 5 | Selesai (kolom `dari_zona_simulasi`) |
+| T-04 | OSM di Kapuas Hulu tidak lengkap: se-kabupaten hanya 1 rumah sakit, 3 klinik, 3 praktik dokter, 8 kantor pemerintahan, 71 sekolah. Banyak puskesmas kemungkinan belum terpetakan. | Daftar fasilitas prioritas bisa melewatkan fasilitas nyata. | 2 | Selesai (tercatat) |
+| T-05 | Penandaan OSM tidak konsisten: "Puskesmas Pembantu Desa Nanga Sambus" bertag `doctors`, bukan `clinic`. | Kategori `doctors` di data ini juga mencakup pustu. | 2 | Selesai (tercatat) |
+| T-06 | Field `tp` BMKG tidak didefinisikan di halaman resmi data.bmkg.go.id; dianggap curah hujan (mm) mengikuti repo infoBMKG. | Interpretasi hujan bisa keliru bila asumsi salah. | 2 | Terbuka: konfirmasi dari repo infoBMKG |
+| T-07 | Worker BMKG belum diuji untuk desa Kapuas Hulu (tabel `villages` belum terisi). | Sumber API kedua belum terbukti end-to-end. | 2, 5 | Terbuka: menunggu batas desa BIG |
+| T-08 | Fasilitas yang dihapus dari OSM tidak ikut terhapus di DB (impor hanya menambah/memperbarui). | Data bisa usang bila impor diulang lama kemudian. | 7 | Diterima untuk prototipe |
+| T-09 | Gedung OSM berupa area disimpan sebagai titik pusat (centroid). | Jarak ke genangan dihitung dari pusat gedung, bukan tepinya. | 2 | Selesai (tercatat) |
+| T-10 | Worker ingest dijalankan manual, belum terjadwal otomatis. | Data bisa basi bila lupa dijalankan; banner "data terakhir" yang menandainya. | 4, 7 | Diterima untuk prototipe |
+| T-11 | Overpass API publik sempat 502 (Bad Gateway). | Impor OSM tidak boleh dijalankan saat demo; ketergantungan pada layanan eksternal adalah SPOF untuk impor (bukan untuk dashboard). | 4, 6 | Selesai (mitigasi: data sudah di DB) |
+| T-12 | Bukti indeks diukur pada data kecil (86 fasilitas, 1 zona). Rencana kueri bisa berubah setelah data desa masuk. | `EXPLAIN` perlu diulang untuk ketiga kueri. | 5 | Terbuka |
+
+## 3. Keputusan desain
+
+| ID | Keputusan | Alasan | Bab | Status |
+|---|---|---|---|---|
+| D-01 | Dashboard memakai Leaflet + API kecil Python, bukan Grafana. | Poligon genangan dan batas desa dari DB bisa langsung digambar (`ST_AsGeoJSON`); tata letak dan aksesibilitas (kontras, label selain warna) bisa dikontrol penuh. | 5 | Selesai |
+| D-02 | Urutan fasilitas prioritas: rumah sakit → klinik → dokter → kantor pemerintahan → sekolah, lalu jarak terdekat. | Pasien sulit dipindah; kantor jadi posko; sekolah calon lokasi pengungsian. | 5 | Selesai |
+| D-03 | Radius fasilitas dekat genangan 1.000 m. | **Alasan belum ditulis** (usulan: jarak tempuh jalan kaki saat evakuasi). | 5 | Terbuka: Peran 3 tulis alasan |
+| D-04 | Lebar zona genangan SIMULASI 500 m dari garis sungai, radius 10 km dari Putussibau. | Asumsi untuk prototipe karena tidak ada data observasi; dinyatakan eksplisit. | 2, 5 | Selesai (lihat T-02) |
+| D-05 | Ingest menulis ke db-cloud; dashboard membaca db-cloud. | Sesuai pemetaan brief: "Cloud = PostGIS kedua dan dashboard". | 4 | Selesai |
+| D-06 | Waktu disimpan UTC (`timestamptz`), ditampilkan WIB. | Ketentuan brief R4; menghindari salah tafsir zona waktu antarsumber. | 5 | Selesai |
+
+## 4. Bukti untuk Bab 5
+
+**Kueri `ST_DWithin`** (`db/queries.sql`): fasilitas dalam 1.000 m dari zona genangan, 35 baris.
+
+```
+Index Scan using facilities_geog_idx on facilities f
+  Index Cond: ((geom)::geography && _st_expand((z.geom)::geography, '1000'))
+  Filter: st_dwithin((geom)::geography, (z.geom)::geography, '1000', true)
+Execution Time: 19.441 ms
+```
+
+Kueri `ST_Intersects` dan `ST_Buffer`: menyusul setelah tabel `villages` terisi.
+
+## 5. Tindak lanjut terbuka
+
+- [ ] Batas desa Kapuas Hulu dari BIG (berkas ke `db/data/raw/`), lalu impor ke `villages` (T-07).
+- [ ] Kueri `ST_Intersects` dan `ST_Buffer` + `EXPLAIN` ketiga kueri (T-12).
+- [ ] Tulis alasan radius 1.000 m (D-03).
+- [ ] Konfirmasi arti field `tp` BMKG (T-06).
+- [ ] Opsional: ganti zona SIMULASI dengan digitasi citra banjir nyata (T-02).
