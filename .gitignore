@@ -12,6 +12,10 @@ venv/
 *.sqlite
 *.sqlite3
 *.db
+*.sqlite-wal
+*.sqlite-shm
+*.db-wal
+*.db-shm
 
 # Data mentah besar: simpan di Drive kelompok, repo hanya berisi data contoh kecil
 data_model/data/raw/
