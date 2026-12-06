@@ -108,6 +108,7 @@ Catatan:
 - `schema.sql` hanya dijalankan saat volume DB **pertama kali** dibuat. Jika schema berubah: `docker compose down -v` lalu `up -d` lagi (**menghapus isi DB lokal**).
 - "Tombol putus" untuk uji gangguan: `docker compose stop mosquitto`, lalu `docker compose start mosquitto`.
 - Langkah menjalankan tiap bagian (node, subscriber, ingest, model, dashboard) ditambahkan pemilik peran ke bagian ini.
+- **Peran 3 (sudah tersedia):** urutan ingest di [`db/README.md`](db/README.md) (seed titik → Open-Meteo → zona genangan → fasilitas OSM → batas desa BIG → BMKG), dashboard di [`dashboard/README.md`](dashboard/README.md) (`venv/bin/python dashboard/server.py`, buka http://localhost:8080).
 - Port 8000 sering sudah dipakai layanan Windows (`svchost`). API dashboard memakai port lain, misalnya 8080.
 
 ### 4a. Docker dan Python di WSL2
@@ -194,16 +195,18 @@ Di tanya jawab, **setiap anggota harus bisa menjelaskan kode dan angka di bagian
 
 **Tujuan:** dashboard Command Center yang membaca dari DB sendiri, menjawab keputusan dalam 5 detik, dan tidak menampilkan peta kosong saat sumber gagal.
 
-- [ ] `db/schema.sql` sudah tersedia (Kontrak Bersama). Isi `river_points` dan `nodes` dulu lewat `db/seed_points.sql`.
-- [ ] Impor data spasial: batas desa, poligon genangan (QGIS Minggu 9 atau PetaBencana CC BY-NC), fasilitas OSM, titik sungai.
-- [ ] Worker ingest **minimal 2 Open API**: Open-Meteo Flood dan BMKG. Simpan ke DB (cache), catat `source_status`, patuhi batas permintaan. **Browser tidak memanggil API langsung.**
-- [ ] Tiga kueri PostGIS di `db/queries.sql`, masing-masing menjawab satu keputusan:
+**Status (6 Des 2026):** bagian teknis selesai; sisa uji 5 detik, Bab 5, dan integrasi data Peran 1 dan 2. Log temuan: [`docs/temuan-peran3.md`](docs/temuan-peran3.md).
+
+- [x] `db/schema.sql` sudah tersedia (Kontrak Bersama). Isi `river_points` dan `nodes` dulu lewat `db/seed_points.sql`.
+- [x] Impor data spasial: batas desa (282 desa, layanan publik BIG), poligon genangan (**SIMULASI**: buffer 500 m garis Sungai Kapuas OSM, karena tidak ada data genangan nyata), fasilitas OSM (86), titik sungai.
+- [x] Worker ingest **minimal 2 Open API**: Open-Meteo Flood dan BMKG (282 desa). Simpan ke DB (cache), catat `source_status`, patuhi batas permintaan. **Browser tidak memanggil API langsung.**
+- [x] Tiga kueri PostGIS di `db/queries.sql`, masing-masing menjawab satu keputusan (ketiganya terbukti memakai indeks):
   - `ST_Intersects`: desa yang beririsan dengan genangan → daftar desa prioritas.
   - `ST_DWithin` (geography, meter): fasilitas dalam X m dari genangan → fasilitas disiapkan/dievakuasi.
   - `ST_Buffer`: zona waspada X km dari sungai/titik pantau → desa di dalamnya.
   - Tunjukkan indeks dipakai dengan `EXPLAIN`.
-- [ ] Dashboard: status & kesegaran data di atas, 4–6 KPI, peta ≥ separuh layar, alert urut prioritas, detail di bawah. Luaran model tampil di peta/KPI.
-- [ ] Aksesibilitas & kejujuran: kontras ≥ 4,5:1, status tidak hanya lewat warna (ikon/label), alert 3 tingkat teragregasi, banner **"data terakhir"** saat sumber gagal, label SIMULASI, catatan "prototipe pembelajaran", atribusi BMKG / Open-Meteo / OSM.
+- [x] Dashboard: status & kesegaran data di atas, 4–6 KPI, peta ≥ separuh layar, alert urut prioritas, detail di bawah. Luaran model tampil di peta/KPI (tampilan siap; menunggu data `predictions` Peran 1 dan `readings` Peran 2).
+- [x] Aksesibilitas & kejujuran: kontras ≥ 4,5:1, status tidak hanya lewat warna (ikon/label), alert 3 tingkat teragregasi, banner **"data terakhir"** saat sumber gagal, label SIMULASI, catatan "prototipe pembelajaran", atribusi BMKG / Open-Meteo / OSM / BIG.
 - [ ] Uji 5 detik pada 2 orang di luar kelompok (6 pertanyaan review UI, Lampiran D brief), catat hasilnya.
 
 **Output:** `db/queries.sql`, skrip impor & ingest, `dashboard/`, tangkapan layar.
@@ -323,9 +326,9 @@ Jika ada bagian macet lebih dari 1 jam saat sprint, langsung kabari grup supaya 
 ## 10. Daftar periksa pengumpulan (Lampiran C)
 
 - [ ] Prototipe berjalan dari data sampai dashboard; bagian simulasi berlabel "SIMULASI".
-- [ ] Minimal satu sumber data nyata dan minimal dua Open API nyata, lengkap dengan atribusi.
+- [x] Minimal satu sumber data nyata dan minimal dua Open API nyata, lengkap dengan atribusi (Open-Meteo Flood + BMKG, ditampilkan di dashboard).
 - [ ] Split kronologis dengan jeda; baseline; P/R/F1 pada minimal tiga ambang beserta alasan biaya.
-- [ ] Tiga kueri PostGIS (`ST_DWithin`, `ST_Intersects`, `ST_Buffer`) berjalan dan menjawab keputusan.
+- [x] Tiga kueri PostGIS (`ST_DWithin`, `ST_Intersects`, `ST_Buffer`) berjalan dan menjawab keputusan.
 - [ ] Diagram arsitektur satu halaman, minimal tiga SPOF dan mitigasinya.
 - [ ] Tabel buffer, power budget, dan availability terisi, dengan asumsi dan sumber.
 - [ ] Uji gangguan lima langkah terlog dan siap didemokan langsung.
@@ -340,9 +343,9 @@ Jika ada bagian macet lebih dari 1 jam saat sprint, langsung kabari grup supaya 
 
 | Sumber | Dipakai untuk | Lisensi / catatan |
 |---|---|---|
-| Open-Meteo Flood API (GloFAS, Copernicus) | debit historis & prakiraan | cek syarat atribusi di situs Open-Meteo |
+| Open-Meteo Flood API (GloFAS v4, Copernicus) | debit historis & prakiraan | CC BY 4.0; tautan "Weather data by Open-Meteo.com" wajib di dekat data; gratis non-komersial ≤ 10.000 panggilan/hari |
 | Open-Meteo Historical (ERA5) | hujan historis | cek syarat atribusi di situs Open-Meteo |
-| BMKG | prakiraan cuaca per desa | **wajib mencantumkan BMKG sebagai sumber** |
-| OpenStreetMap | fasilitas | © OpenStreetMap contributors, ODbL |
-| PetaBencana / praktikum QGIS Minggu 9 | poligon genangan | PetaBencana: CC BY-NC |
-| Batas desa | ______ | ______ |
+| BMKG | prakiraan cuaca per desa (282 desa) | **wajib mencantumkan BMKG sebagai sumber**; 60 permintaan/menit/IP |
+| OpenStreetMap (Overpass API) | fasilitas, garis Sungai Kapuas (dasar zona genangan SIMULASI), peta dasar | © OpenStreetMap contributors, ODbL |
+| Zona genangan | poligon genangan | **SIMULASI** (buffer 500 m garis sungai OSM); PetaBencana/QGIS Minggu 9 tidak dipakai karena tidak ada data Kapuas Hulu |
+| Badan Informasi Geospasial (BIG) | batas desa/kelurahan (`KDEPUM` = kode adm4 BMKG) | layanan ArcGIS REST publik, data 2023; lisensi tidak dinyatakan, atribusi "Sumber: BIG" tetap dicantumkan |

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "author": "Kapuas EWS Peran 2",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-esp32-devkit-v1", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "pot1", "top": -110, "left": 170, "attrs": {} },
+    { "type": "wokwi-pushbutton", "id": "btn1", "top": -60, "left": 260, "attrs": { "color": "red" } },
+    { "type": "wokwi-led", "id": "led1", "top": -110, "left": 330, "attrs": { "color": "red" } },
+    { "type": "wokwi-buzzer", "id": "bz1", "top": -60, "left": 390, "attrs": {} }
+  ],
+  "connections": [
+    [ "esp:3V3", "pot1:VCC", "red", [] ],
+    [ "esp:GND.1", "pot1:GND", "black", [] ],
+    [ "esp:34", "pot1:SIG", "green", [] ],
+    [ "esp:4", "btn1:1.l", "green", [] ],
+    [ "esp:GND.1", "btn1:2.r", "black", [] ],
+    [ "esp:2", "led1:A", "green", [] ],
+    [ "esp:GND.1", "led1:C", "black", [] ],
+    [ "esp:15", "bz1:1", "green", [] ],
+    [ "esp:GND.1", "bz1:2", "black", [] ]
+  ]
+}

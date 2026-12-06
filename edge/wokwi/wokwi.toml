@@ -1,0 +1,5 @@
+# Untuk ekstensi "Wokwi for VS Code" (simulator web tidak memerlukannya).
+[wokwi]
+version = 1
+firmware = "build/sketch.ino.esp32.bin"
+elf = "build/sketch.ino.elf"

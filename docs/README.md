@@ -8,3 +8,8 @@ Isi yang diharapkan:
 - catatan uji restore backup
 - laporan akhir PDF (≤ 15 halaman di luar lampiran) dan slide showcase
 - `temuan-peran3.md`: log kelebihan, keterbatasan, dan keputusan desain dari Peran 3 (bahan Bab 2, 4, 5, 7)
+
+## Bahan dari Peran 2 (edge)
+- [`../edge/B5-log.md`](../edge/B5-log.md) — log uji gangguan 5 langkah (B5) + tautan rekaman.
+- [`../edge/B2-buffer-size.md`](../edge/B2-buffer-size.md) — angka ukuran buffer 72 jam untuk Tabel B2.
+- [`../edge/bab4-offline-first.md`](../edge/bab4-offline-first.md) — draf uraian alur offline-first untuk Bab 4.
