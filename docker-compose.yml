@@ -1,0 +1,53 @@
+# Lingkungan bersama: semua anggota menjalankan file yang sama.
+# Port hanya dibuka ke 127.0.0.1 supaya DB dan broker tidak terekspos ke Wi-Fi kampus.
+name: kapuas-ews
+
+services:
+  db-fog:                       # PostGIS lokal di "posko" (fog)
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-kapuas}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di file .env}
+      POSTGRES_DB: ${POSTGRES_DB:-kapuas}
+    ports:
+      - "127.0.0.1:${FOG_DB_PORT:-5432}:5432"
+    volumes:
+      - fog-data:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    restart: unless-stopped
+
+  db-cloud:                     # PostGIS kedua sebagai "cloud" (proses terpisah, sesuai brief Bagian 5)
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-kapuas}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di file .env}
+      POSTGRES_DB: ${POSTGRES_DB:-kapuas}
+    ports:
+      - "127.0.0.1:${CLOUD_DB_PORT:-5433}:5432"
+    volumes:
+      - cloud-data:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    restart: unless-stopped
+
+  mosquitto:                    # "Tombol putus" uji gangguan: docker compose stop mosquitto / start mosquitto
+    image: eclipse-mosquitto:2
+    ports:
+      - "127.0.0.1:${MQTT_PORT:-1883}:1883"
+    volumes:
+      - ./edge/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mqtt-data:/mosquitto/data
+    restart: unless-stopped
+
+  grafana:                      # Hanya jika rapat memilih Grafana: docker compose --profile grafana up -d
+    image: grafana/grafana-oss:11.3.0
+    profiles: ["grafana"]
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+
+volumes:
+  fog-data:
+  cloud-data:
+  mqtt-data:
+  grafana-data:

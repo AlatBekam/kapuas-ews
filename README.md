@@ -1,0 +1,316 @@
+# Kapuas EWS: Prototipe Peringatan Dini Banjir DAS Kapuas
+
+Proyek Akhir Kelompok **SK3104 IT in Disaster Management**, Jalur A (Banjir DAS Kapuas).
+
+> **Prototipe pembelajaran, bukan sistem resmi.** Tidak boleh dipakai sebagai dasar keputusan nyata.
+> Semua perangkat (node sensor, link, baterai) **disimulasikan**. Setiap angka, grafik, atau data dari simulasi wajib berlabel **SIMULASI**.
+
+Pertanyaan yang dijawab sistem: **apakah debit sungai akan melewati ambang siaga dalam 3 hari ke depan, dan desa serta fasilitas mana yang perlu disiapkan lebih dulu?**
+
+---
+
+## Daftar isi
+
+1. [Keputusan rapat kontrak](#1-keputusan-rapat-kontrak-isi-saat-rapat)
+2. [Gambaran arsitektur](#2-gambaran-arsitektur)
+3. [Struktur repo](#3-struktur-repo)
+4. [Cara menjalankan](#4-cara-menjalankan)
+5. [Peran dan tanggung jawab](#5-peran-dan-tanggung-jawab)
+6. [Kontrak Bersama](#6-kontrak-bersama)
+7. [Alur kerja Git](#7-alur-kerja-git)
+8. [Jadwal sprint dan titik integrasi](#8-jadwal-sprint-dan-titik-integrasi)
+9. [Aturan main](#9-aturan-main)
+10. [Daftar periksa pengumpulan](#10-daftar-periksa-pengumpulan-lampiran-c)
+11. [Sumber data dan atribusi](#11-sumber-data-dan-atribusi)
+
+---
+
+## 1. Keputusan rapat kontrak (isi saat rapat)
+
+| Keputusan | Isi |
+|---|---|
+| Kabupaten | ______ (contoh: Sintang / Kapuas Hulu) |
+| Titik sungai (`point_id`, lat, lon) | ______ |
+| Node simulasi (`node_id`, lat, lon) | ______ |
+| Ambang debit | persentil ke-__ dari data latih (alasan ditulis Peran 1) |
+| Dashboard | Grafana / Leaflet + API kecil (pilih satu) |
+| Laptop demo | milik ______ |
+| Tanggal sprint | ______ |
+| Jam pengumpulan & jadwal showcase | ______ (konfirmasi ke dosen) |
+
+Tingkat alert sudah disepakati: **0 = Normal, 1 = Waspada, 2 = Siaga, 3 = Awas**.
+
+---
+
+## 2. Gambaran arsitektur
+
+```
+ EDGE (SIMULASI)                FOG (posko, laptop demo)                  CLOUD (proses terpisah)
+┌──────────────────┐  MQTT    ┌───────────┐   ┌────────────┐  sinkron   ┌──────────────┐
+│ node sensor      │  QoS 1   │ Mosquitto │──▶│ subscriber │──────────▶ │ db-cloud     │
+│ + buffer SQLite  │────────▶ │           │   │  ▼         │ idempoten  │ (PostGIS)    │
+│ + alarm lokal    │          └───────────┘   │ db-fog     │            └──────┬───────┘
+└──────────────────┘                          │ (PostGIS)  │                   │
+   alarm lokal tidak                          └────────────┘                   ▼
+   bergantung cloud        Open API (Open-Meteo Flood, BMKG) ──▶ ingest ──▶ DB ──▶ dashboard
+```
+
+Diagram resmi satu halaman (edge/fog/cloud, buffer, sinkron, backup, failover) dibuat Peran 4 di `docs/`.
+
+---
+
+## 3. Struktur repo
+
+```
+data_model/   Peran 1: unduh data, fitur, model, evaluasi, tulis predictions
+edge/         Peran 2: node simulasi, buffer, MQTT, subscriber, sinkron, skrip uji
+db/           Peran 3: schema.sql (Kontrak Bersama), queries.sql, impor & ingest
+dashboard/    Peran 3: dashboard Command Center
+docs/         Peran 4: diagram, Tabel B1–B6, laporan, slide
+docker-compose.yml   lingkungan bersama (2× PostGIS, Mosquitto, Grafana opsional)
+.env.example         templat variabel lingkungan (tanpa nilai rahasia)
+requirements.txt     dependensi Python bersama
+```
+
+---
+
+## 4. Cara menjalankan
+
+**Prasyarat:** Docker Desktop, Python 3.11+, Git.
+
+```bash
+# 1. Siapkan variabel lingkungan (isi POSTGRES_PASSWORD)
+cp .env.example .env
+
+# 2. Jalankan DB fog, DB cloud, dan broker
+docker compose up -d
+#    tambah Grafana jika dipakai:  docker compose --profile grafana up -d
+
+# 3. Lingkungan Python
+python -m venv .venv
+.venv\Scripts\activate          # Windows  (Linux/macOS: source .venv/bin/activate)
+pip install -r requirements.txt
+
+# 4. Cek DB
+docker compose exec db-fog psql -U kapuas -d kapuas -c "\dt"
+```
+
+| Layanan | Alamat dari laptop |
+|---|---|
+| db-fog | `localhost:5432` |
+| db-cloud | `localhost:5433` |
+| Mosquitto | `localhost:1883` |
+| Grafana (opsional) | `http://localhost:3000` |
+
+Catatan:
+- `schema.sql` hanya dijalankan saat volume DB **pertama kali** dibuat. Jika schema berubah: `docker compose down -v` lalu `up -d` lagi (**menghapus isi DB lokal**).
+- "Tombol putus" untuk uji gangguan: `docker compose stop mosquitto`, lalu `docker compose start mosquitto`.
+- Langkah menjalankan tiap bagian (node, subscriber, ingest, model, dashboard) ditambahkan pemilik peran ke bagian ini.
+
+---
+
+## 5. Peran dan tanggung jawab
+
+| Peran | Penanggung jawab | Komponen brief | Folder | Bagian laporan |
+|---|---|---|---|---|
+| 1. Data & Model | ______ | R2 | `data_model/` | Bab 2, Bab 3, Lampiran B1 |
+| 2. Edge & Komunikasi | ______ | R3 (alur offline-first), R5 | `edge/` | Bab 6, Lampiran B5, masukan Bab 4 |
+| 3. Basis Data & Dashboard | ______ | R4 | `db/`, `dashboard/` | Bab 5 |
+| 4. Arsitektur, Resiliensi & Koordinator | ______ | R1, R3 (hitungan & diagram) | `docs/` | Bab 1, 4, 7, 8, Lampiran B2–B4, B6 |
+
+Di tanya jawab, **setiap anggota harus bisa menjelaskan kode dan angka di bagiannya sendiri** dan memahami garis besar bagian anggota lain.
+
+### Peran 1: Data & Model (R2)
+
+**Tujuan:** model yang memprediksi "debit melewati ambang dalam 3 hari ke depan", dievaluasi dengan jujur dan bisa dijalankan ulang.
+
+- [ ] Unduh debit harian historis Open-Meteo Flood (GloFAS) untuk titik yang disepakati, rentang selama mungkin. Simpan CSV mentah, catat tanggal unduh dan atribusi.
+- [ ] Unduh hujan historis harian (misalnya Open-Meteo Historical / ERA5) untuk lokasi yang sama.
+- [ ] Bersihkan data, catat data hilang. Data sintetis (jika ada) diberi label dan tidak jadi satu-satunya dasar klaim performa.
+- [ ] Target: `y(t) = 1` jika debit maksimum hari t+1..t+3 melewati ambang. **Ambang dihitung hanya dari data latih**, alasan persentil ditulis.
+- [ ] Fitur lag & rolling (lag 1/2/3/7, rata-rata & maksimum 3/7 hari, hujan kumulatif 1/3/7). **Fitur hari t hanya memakai data sampai hari t.**
+- [ ] Split kronologis dengan **jeda 3 hari**; imputer & scaler di dalam `Pipeline`; seed tetap.
+- [ ] Baseline persistensi + satu model pembanding (Random Forest `class_weight="balanced"` atau Logistic Regression).
+- [ ] Tabel B1: TP/FP/FN/TN, precision, recall, F1 untuk ambang 0,5 / 0,3 / 0,1 + baseline. Tetapkan cFP dan cFN beserta alasan, pilih ambang dengan biaya total terkecil.
+- [ ] Jelaskan jebakan akurasi dengan angka sendiri ("model yang selalu menjawab aman mendapat akurasi X%").
+- [ ] Tulis luaran ke tabel `predictions` (termasuk pemetaan probabilitas → `alert_level` 0–3).
+
+**Output:** skrip/notebook di `data_model/`, CSV contoh kecil, Tabel B1, confusion matrix.
+**Bergantung pada:** titik sungai dari rapat. **Dibutuhkan oleh:** Peran 3 (`predictions`), Peran 4 (angka ukuran sukses Bab 1).
+**Catatan jujur wajib:** debit GloFAS adalah keluaran model (resolusi ±5 km) sebagai pengganti data muka air lokal yang terbatas; titiknya bisa meleset dari lokasi sungai nyata. Jika model tidak lebih baik dari baseline, laporkan apa adanya.
+
+### Peran 2: Edge & Komunikasi (R3 alur offline-first, R5)
+
+**Tujuan:** node simulasi yang tetap bekerja saat jaringan putus, lalu mengirim ulang tanpa data hilang dan tanpa duplikat. Bagian yang paling menentukan nilai.
+
+- [ ] Skrip node muka air (**SIMULASI**): 1 pembacaan/menit, `msg_id` unik, waktu UTC, format sesuai [Kontrak Bersama](#6-kontrak-bersama). Interval boleh dipercepat saat demo asal dicatat.
+- [ ] **Buffer persisten SQLite** di node (bukan list di memori).
+- [ ] Evaluasi ambang lokal → **alarm lokal** yang tetap jalan walau broker dan cloud mati.
+- [ ] Antrean keluar berprioritas: **alarm → data terbaru → riwayat**.
+- [ ] Kirim MQTT **QoS 1** dengan exponential backoff. **Hapus dari buffer hanya setelah ACK** (`on_publish`). Publish dari buffer hanya saat terhubung, supaya antrean memori paho tidak mengacaukan urutan prioritas.
+- [ ] Aturan buffer penuh: buang telemetri terlama dulu, **jangan pernah buang alarm yang belum terkirim**.
+- [ ] Subscriber fog → `db-fog` secara idempoten: `INSERT ... ON CONFLICT (msg_id) DO NOTHING`.
+- [ ] Sinkron `db-fog` → `db-cloud`, juga idempoten.
+- [ ] Skrip uji: "tombol putus" dan skrip verifikasi (jumlah baris node vs fog vs cloud, cek `msg_id` ganda).
+- [ ] Pimpin gladi uji gangguan 5 langkah, isi log B5, buat rekaman layar cadangan 3–5 menit.
+- [ ] Opsional nilai lebih: matikan proses node lalu nyalakan lagi, tunjukkan isi buffer tetap ada.
+
+**Output:** `edge/`, konfigurasi Mosquitto, log B5, rekaman cadangan, uraian alur offline-first untuk Bab 4.
+**Dibutuhkan oleh:** Peran 3 (data di `readings`), Peran 4 (ukuran pesan nyata dalam byte untuk Tabel B2).
+
+### Peran 3: Basis Data & Dashboard (R4)
+
+**Tujuan:** dashboard Command Center yang membaca dari DB sendiri, menjawab keputusan dalam 5 detik, dan tidak menampilkan peta kosong saat sumber gagal.
+
+- [ ] `db/schema.sql` sudah tersedia (Kontrak Bersama). Isi `river_points` dan `nodes` dulu.
+- [ ] Impor data spasial: batas desa, poligon genangan (QGIS Minggu 9 atau PetaBencana CC BY-NC), fasilitas OSM, titik sungai.
+- [ ] Worker ingest **minimal 2 Open API**: Open-Meteo Flood dan BMKG. Simpan ke DB (cache), catat `source_status`, patuhi batas permintaan. **Browser tidak memanggil API langsung.**
+- [ ] Tiga kueri PostGIS di `db/queries.sql`, masing-masing menjawab satu keputusan:
+  - `ST_Intersects`: desa yang beririsan dengan genangan → daftar desa prioritas.
+  - `ST_DWithin` (geography, meter): fasilitas dalam X m dari genangan → fasilitas disiapkan/dievakuasi.
+  - `ST_Buffer`: zona waspada X km dari sungai/titik pantau → desa di dalamnya.
+  - Tunjukkan indeks dipakai dengan `EXPLAIN`.
+- [ ] Dashboard: status & kesegaran data di atas, 4–6 KPI, peta ≥ separuh layar, alert urut prioritas, detail di bawah. Luaran model tampil di peta/KPI.
+- [ ] Aksesibilitas & kejujuran: kontras ≥ 4,5:1, status tidak hanya lewat warna (ikon/label), alert 3 tingkat teragregasi, banner **"data terakhir"** saat sumber gagal, label SIMULASI, catatan "prototipe pembelajaran", atribusi BMKG / Open-Meteo / OSM.
+- [ ] Uji 5 detik pada 2 orang di luar kelompok (6 pertanyaan review UI, Lampiran D brief), catat hasilnya.
+
+**Output:** `db/queries.sql`, skrip impor & ingest, `dashboard/`, tangkapan layar.
+**Bergantung pada:** Peran 2 (`readings`), Peran 1 (`predictions`). Sebelum siap, pakai data dummy berlabel SIMULASI.
+
+### Peran 4: Arsitektur, Resiliensi & Koordinator (R1, R3)
+
+**Tujuan:** rancangan sistem bisa dipertanggungjawabkan dengan angka, dan laporan akhir utuh serta konsisten.
+
+- [ ] R1: pengguna, keputusan, horizon 3 hari, ukuran sukses terukur. Format alert 5 hal (apa, di mana, seberapa pasti, tindakan, berlaku sampai kapan) selaras field CAP + satu contoh alert.
+- [ ] Diagram arsitektur satu halaman (diagrams.net): sumber → ingestion → penyimpanan → API → presentasi; edge/fog/cloud, buffer, sinkron, backup, failover. Alarm lokal terlihat tidak bergantung cloud.
+- [ ] Tabel B2 ukuran buffer 72 jam (ukuran pesan nyata dari Peran 2).
+- [ ] Tabel B3 power budget (nilai datasheet bersumber atau asumsi eksplisit, derating, duty cycle, harga deteksi lebih lambat).
+- [ ] Tabel B4 availability serial & paralel + syarat independensi.
+- [ ] Minimal 3 SPOF + mitigasi; RPO/RTO untuk fungsi alarm dan arsip; jawaban checklist 8 pertanyaan (Lampiran D brief).
+- [ ] Backup 3-2-1 (`pg_dump` di laptop, salinan offline di disk eksternal, salinan cloud) + **satu kali uji restore** tercatat (waktu, langkah, jumlah baris sebelum/sesudah).
+- [ ] Koordinator: kumpulkan bab, rakit laporan (≤ 15 halaman di luar lampiran), daftar pustaka (termasuk penggunaan AI), Tabel B6, cek Lampiran C, alur showcase 8 menit.
+
+**Output:** diagram (PNG/PDF), Tabel B2–B4, catatan uji restore, laporan PDF, slide showcase.
+
+---
+
+## 6. Kontrak Bersama
+
+Disepakati di rapat pertama, **tidak diubah sepihak**. Perubahan diumumkan di grup dulu.
+
+### Topik MQTT
+
+| Topik | Isi |
+|---|---|
+| `kapuas/<node_id>/telemetry` | pembacaan rutin |
+| `kapuas/<node_id>/alarm` | alarm (prioritas tertinggi) |
+| `kapuas/<node_id>/status` | baterai dan isi buffer (opsional) |
+
+### Format pesan (JSON)
+
+```json
+{
+  "msg_id": "node01-000123",
+  "node_id": "node01",
+  "seq": 123,
+  "ts_utc": "2026-12-08T03:15:00Z",
+  "type": "telemetry",
+  "water_level_cm": 412.5,
+  "battery_pct": 87.2,
+  "alert_level": 0,
+  "simulated": true
+}
+```
+
+- `msg_id` wajib unik = kunci anti-duplikat di DB.
+- `type` diisi `telemetry` atau `alarm`.
+- Waktu selalu UTC.
+
+### Tabel database
+
+Definisi lengkap ada di [`db/schema.sql`](db/schema.sql). Ringkasnya:
+
+| Tabel | Isi | Pengisi |
+|---|---|---|
+| `river_points` | titik sungai/pantau GloFAS | Peran 3 |
+| `nodes` | node sensor simulasi + lokasi | Peran 2 & 3 |
+| `readings` | pembacaan node, `msg_id` PRIMARY KEY | Peran 2 |
+| `discharge_daily` | debit harian GloFAS per titik | Peran 1 & 3 |
+| `weather_forecast` | prakiraan BMKG per desa (kode adm4) | Peran 3 |
+| `predictions` | probabilitas & tingkat alert dari model | Peran 1 |
+| `villages`, `flood_zones`, `facilities` | batas desa, poligon genangan, fasilitas OSM | Peran 3 |
+| `source_status` | waktu sukses terakhir & error tiap sumber API | Peran 3 |
+
+> `river_points` adalah **tambahan** dari dokumen pembagian kerja, supaya `discharge_daily`, `nodes`, dan `predictions` merujuk titik yang sama. Konfirmasi di rapat.
+
+**Aturan teknis:** geometri SRID 4326, waktu `timestamptz` (UTC) dan ditampilkan WIB, data simulasi berkolom `simulated`.
+
+---
+
+## 7. Alur kerja Git
+
+- Repo **privat**; keempat anggota sebagai kolaborator.
+- Setiap peran bekerja di branch sendiri: `peran1-model`, `peran2-edge`, `peran3-dashboard`, `peran4-docs`.
+- Merge ke `main` di **titik integrasi** (lihat bagian 8). Laptop demo selalu menjalankan `main`.
+- Setiap peran hanya mengubah foldernya sendiri. **Berkas bersama** (`db/schema.sql`, `docker-compose.yml`, `.env.example`, `requirements.txt`) diubah satu orang yang ditunjuk: ______, setelah diumumkan di grup.
+- Sebelum commit, cek `git status`: `.env`, buffer `*.sqlite`, dan data mentah **tidak boleh** ikut.
+- Data mentah besar disimpan di Drive kelompok: ______ (tautan).
+
+---
+
+## 8. Jadwal sprint dan titik integrasi
+
+**Malam sebelum sprint (wajib):** isi tabel di bagian 1, semua anggota berhasil `docker compose up -d`, data spasial sudah diunduh, 2 penguji uji 5 detik sudah dijadwalkan.
+
+| Waktu | Peran 1 | Peran 2 | Peran 3 | Peran 4 |
+|---|---|---|---|---|
+| 08–09 | Semua: `docker compose up`, cek koneksi DB & broker | | | |
+| 09–13 | Unduh data, target, fitur, split | Node + buffer SQLite + alarm lokal + publish | Impor spasial + 3 kueri + `EXPLAIN` | R1, draf diagram, B3, B4 |
+| **13.00** | **Integrasi 1:** `readings` masuk DB (Peran 2 + 3) | | | |
+| 14–17 | Baseline + model, Tabel B1, tulis `predictions` | Antrean prioritas, ACK, backoff, sinkron, skrip verifikasi | Ingest 2 API + dashboard | B2, SPOF, RPO/RTO, backup + uji restore |
+| **17.00** | **Integrasi 2:** prediksi tampil di dashboard + uji gangguan pertama | | | |
+| 18–21 | Perbaikan, uji 5 detik, gladi R5, log B5, rekaman cadangan | | | |
+| Hari berikutnya | Tulis bab masing-masing → serahkan ke Peran 4 → sesi saling menjelaskan (30 menit/peran) | | | |
+
+Jika ada bagian macet lebih dari 1 jam saat sprint, langsung kabari grup supaya bisa dibantu atau lingkupnya dikurangi.
+
+---
+
+## 9. Aturan main
+
+- **Label SIMULASI** pada setiap angka, grafik, atau data dari simulasi. Menyajikan data karangan sebagai data nyata = pelanggaran integritas akademik.
+- **Tidak ada API key/password** di repo, laporan, atau layar yang dibagikan. Gunakan `.env`.
+- **Cantumkan semua rujukan**, kode contoh, dan penggunaan alat bantu (termasuk AI) di laporan.
+- **Hasil kurang bagus dilaporkan apa adanya.** Yang dilarang adalah mengarang atau menyembunyikan hasil.
+- **Atribusi & lisensi:** BMKG wajib dicantumkan; PetaBencana CC BY-NC (nonkomersial); patuhi batas permintaan API; **jangan scraping** SiPongi+ atau InaRISK.
+- **Catat kontribusi sendiri** (commit, file, bab) untuk Tabel B6.
+- Masalah pembagian kerja disampaikan sejak awal: ke grup dulu, lalu ke dosen jika perlu.
+
+---
+
+## 10. Daftar periksa pengumpulan (Lampiran C)
+
+- [ ] Prototipe berjalan dari data sampai dashboard; bagian simulasi berlabel "SIMULASI".
+- [ ] Minimal satu sumber data nyata dan minimal dua Open API nyata, lengkap dengan atribusi.
+- [ ] Split kronologis dengan jeda; baseline; P/R/F1 pada minimal tiga ambang beserta alasan biaya.
+- [ ] Tiga kueri PostGIS (`ST_DWithin`, `ST_Intersects`, `ST_Buffer`) berjalan dan menjawab keputusan.
+- [ ] Diagram arsitektur satu halaman, minimal tiga SPOF dan mitigasinya.
+- [ ] Tabel buffer, power budget, dan availability terisi, dengan asumsi dan sumber.
+- [ ] Uji gangguan lima langkah terlog dan siap didemokan langsung.
+- [ ] Uji restore backup dilakukan satu kali dan dicatat.
+- [ ] Uji 5 detik pada dua orang di luar kelompok dicatat.
+- [ ] Kode dapat dijalankan ulang (README ini); tidak ada kunci API di dalamnya.
+- [ ] Catatan kontribusi anggota terisi; semua anggota siap menjawab pertanyaan.
+
+---
+
+## 11. Sumber data dan atribusi
+
+| Sumber | Dipakai untuk | Lisensi / catatan |
+|---|---|---|
+| Open-Meteo Flood API (GloFAS, Copernicus) | debit historis & prakiraan | cek syarat atribusi di situs Open-Meteo |
+| Open-Meteo Historical (ERA5) | hujan historis | cek syarat atribusi di situs Open-Meteo |
+| BMKG | prakiraan cuaca per desa | **wajib mencantumkan BMKG sebagai sumber** |
+| OpenStreetMap | fasilitas | © OpenStreetMap contributors, ODbL |
+| PetaBencana / praktikum QGIS Minggu 9 | poligon genangan | PetaBencana: CC BY-NC |
+| Batas desa | ______ | ______ |
