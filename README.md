@@ -29,16 +29,18 @@ Pertanyaan yang dijawab sistem: **apakah debit sungai akan melewati ambang siaga
 
 | Keputusan | Isi |
 |---|---|
-| Kabupaten | ______ (contoh: Sintang / Kapuas Hulu) |
-| Titik sungai (`point_id`, lat, lon) | ______ |
-| Node simulasi (`node_id`, lat, lon) | ______ |
+| Kabupaten | Kapuas Hulu |
+| Titik sungai (`point_id`, lat, lon) | `kapuas_putussibau`, 0.856053, 112.925850 (Sungai Kapuas, Putussibau) |
+| Node simulasi (`node_id`, lat, lon) | `node01`, 0.857276, 112.928511 (SIMULASI, ~330 m dari titik sungai) |
 | Ambang debit | persentil ke-__ dari data latih (alasan ditulis Peran 1) |
-| Dashboard | Grafana / Leaflet + API kecil (pilih satu) |
+| Dashboard | Leaflet + API kecil (Python, GeoJSON dari PostGIS) |
 | Laptop demo | milik ______ |
 | Tanggal sprint | ______ |
 | Jam pengumpulan & jadwal showcase | ______ (konfirmasi ke dosen) |
 
 Tingkat alert sudah disepakati: **0 = Normal, 1 = Waspada, 2 = Siaga, 3 = Awas**.
+
+Titik sungai dan node dimasukkan ke DB lewat [`db/seed_points.sql`](db/seed_points.sql). **Peran 1:** unduh data historis GloFAS dengan koordinat titik sungai yang sama. Open-Meteo memetakannya ke sel grid GloFAS 0.875, 112.925 (~2 km ke utara titik); selisih ini masuk catatan jujur Bab 2.
 
 ---
 
@@ -162,7 +164,7 @@ Di tanya jawab, **setiap anggota harus bisa menjelaskan kode dan angka di bagian
 
 **Tujuan:** dashboard Command Center yang membaca dari DB sendiri, menjawab keputusan dalam 5 detik, dan tidak menampilkan peta kosong saat sumber gagal.
 
-- [ ] `db/schema.sql` sudah tersedia (Kontrak Bersama). Isi `river_points` dan `nodes` dulu.
+- [ ] `db/schema.sql` sudah tersedia (Kontrak Bersama). Isi `river_points` dan `nodes` dulu lewat `db/seed_points.sql`.
 - [ ] Impor data spasial: batas desa, poligon genangan (QGIS Minggu 9 atau PetaBencana CC BY-NC), fasilitas OSM, titik sungai.
 - [ ] Worker ingest **minimal 2 Open API**: Open-Meteo Flood dan BMKG. Simpan ke DB (cache), catat `source_status`, patuhi batas permintaan. **Browser tidak memanggil API langsung.**
 - [ ] Tiga kueri PostGIS di `db/queries.sql`, masing-masing menjawab satu keputusan:
