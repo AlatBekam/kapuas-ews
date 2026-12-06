@@ -15,6 +15,7 @@ venv/
 
 # Data mentah besar: simpan di Drive kelompok, repo hanya berisi data contoh kecil
 data_model/data/raw/
+db/data/raw/
 
 # Backup pg_dump berisi data: simpan sesuai skema 3-2-1, bukan di repo
 backups/

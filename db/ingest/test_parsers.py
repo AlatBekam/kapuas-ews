@@ -4,6 +4,7 @@ import unittest
 
 from bmkg_forecast import ADM4_RE, parse_bmkg
 from open_meteo_flood import parse_flood
+from osm_flood_zone_sim import river_multiline
 
 # Bentuk respons disalin dari permintaan nyata 6 Des 2026 (array dipotong).
 FLOOD = {"latitude": 0.825, "longitude": 112.925,
@@ -32,6 +33,17 @@ class ParserTest(unittest.TestCase):
         self.assertEqual(len(rows), 2)
         self.assertEqual(rows[0][1], dt.datetime(2026, 12, 6, 7, tzinfo=dt.timezone.utc))
         self.assertEqual(rows[1][4], 3.2)
+
+    def test_river_multiline_keeps_only_named_river_in_lon_lat(self):
+        payload = {"elements": [
+            {"tags": {"name": "Sungai Kapuas"}, "geometry": [{"lat": 0.86, "lon": 112.90}, {"lat": 0.87, "lon": 112.91}]},
+            {"tags": {"name": "Sungai Sibau"}, "geometry": [{"lat": 0.9, "lon": 112.9}, {"lat": 0.91, "lon": 112.92}]},
+            {"tags": {"name": "Sungai Kapuas"}, "geometry": [{"lat": 0.88, "lon": 112.93}]},  # 1 titik: bukan garis
+        ]}
+        geo = river_multiline(payload, "Sungai Kapuas")
+        self.assertEqual(geo["coordinates"], [[[112.90, 0.86], [112.91, 0.87]]])
+        with self.assertRaises(ValueError):
+            river_multiline({"elements": []}, "Sungai Kapuas")
 
     def test_adm4_validation(self):
         self.assertTrue(ADM4_RE.match("61.06.01.2001"))

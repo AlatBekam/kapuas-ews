@@ -20,6 +20,8 @@ python db/ingest/open_meteo_flood.py              # debit 30 hari lalu + 7 hari 
 python db/ingest/bmkg_forecast.py                 # prakiraan semua desa di tabel villages (~1,1 detik/desa)
 python db/ingest/bmkg_forecast.py 61.06.01.2001   # atau desa tertentu (format adm4)
 
+python db/ingest/osm_flood_zone_sim.py            # zona genangan SIMULASI (buffer 500 m Sungai Kapuas OSM)
+
 python -m unittest discover -s db/ingest          # uji parser, tanpa jaringan dan DB
 ```
 
@@ -27,5 +29,7 @@ python -m unittest discover -s db/ingest          # uji parser, tanpa jaringan d
 |---|---|---|---|
 | Open-Meteo Flood (GloFAS v4, ~5 km) | 600/menit, 10.000/hari | harian | "Weather data by Open-Meteo.com" + tautan, lisensi CC BY 4.0 |
 | BMKG prakiraan per desa | 60/menit/IP | 2× sehari | BMKG sebagai sumber data |
+
+**Zona genangan adalah SIMULASI**, bukan data genangan nyata: tidak ada poligon genangan observasi untuk Kapuas Hulu, jadi zona dibuat dari buffer 500 m garis Sungai Kapuas (OSM, ODbL), dipotong radius 10 km dari titik sungai. Lebar 500 m adalah asumsi. Di dashboard dan laporan wajib berlabel SIMULASI. Kalau nanti ada poligon nyata (misalnya digitasi citra Sentinel), impor dengan `simulated = false` dan sumbernya.
 
 Jalankan ulang worker secara manual (atau lewat Task Scheduler) sesuai jadwal pembaruan di atas. Setiap percobaan tercatat di `source_status`, dan kolom itu yang dipakai banner "data terakhir".
