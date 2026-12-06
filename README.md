@@ -78,7 +78,7 @@ requirements.txt     dependensi Python bersama
 
 ## 4. Cara menjalankan
 
-**Prasyarat:** Docker Desktop, Python 3.11+, Git.
+**Prasyarat:** Docker (Docker Desktop, atau Docker Engine di WSL2), Python 3.11+, Git. Langkah khusus WSL ada di [4a](#4a-docker-dan-python-di-wsl2).
 
 ```bash
 # 1. Siapkan variabel lingkungan (isi POSTGRES_PASSWORD)
@@ -89,8 +89,8 @@ docker compose up -d
 #    tambah Grafana jika dipakai:  docker compose --profile grafana up -d
 
 # 3. Lingkungan Python
-python -m venv .venv
-.venv\Scripts\activate          # Windows  (Linux/macOS: source .venv/bin/activate)
+python -m venv venv             # venv selalu di dalam folder proyek (diabaikan Git)
+venv\Scripts\activate           # Windows  (Linux/macOS/WSL: source venv/bin/activate)
 pip install -r requirements.txt
 
 # 4. Cek DB
@@ -108,6 +108,36 @@ Catatan:
 - `schema.sql` hanya dijalankan saat volume DB **pertama kali** dibuat. Jika schema berubah: `docker compose down -v` lalu `up -d` lagi (**menghapus isi DB lokal**).
 - "Tombol putus" untuk uji gangguan: `docker compose stop mosquitto`, lalu `docker compose start mosquitto`.
 - Langkah menjalankan tiap bagian (node, subscriber, ingest, model, dashboard) ditambahkan pemilik peran ke bagian ini.
+- Port 8000 sering sudah dipakai layanan Windows (`svchost`). API dashboard memakai port lain, misalnya 8080.
+
+### 4a. Docker dan Python di WSL2
+
+Untuk anggota yang menjalankan Docker Engine di Ubuntu WSL2 (bukan Docker Desktop). Semua perintah dijalankan **di terminal Ubuntu**.
+
+```bash
+# Sekali saja: memori WSL minimal 4 GB. Di Windows, isi C:\Users\<nama>\.wslconfig:
+#   [wsl2]
+#   memory=4GB
+# lalu jalankan `wsl --shutdown` dari PowerShell (mematikan semua distro WSL).
+
+cd "/mnt/c/<path ke repo>/kapuas-ews"     # tanda kutip wajib jika path mengandung spasi
+cp .env.example .env                         # isi POSTGRES_PASSWORD
+docker compose up -d
+
+# Titik sungai + node ke kedua DB
+docker compose exec -T db-fog   psql -U kapuas -d kapuas < db/seed_points.sql
+docker compose exec -T db-cloud psql -U kapuas -d kapuas < db/seed_points.sql
+
+# Venv di dalam folder proyek
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+```
+
+- Port container tetap bisa diakses dari Windows lewat `localhost` (misalnya DBeaver/pgAdmin ke `localhost:5433`).
+- Di VS Code, buka folder lewat ekstensi **WSL** lalu pilih interpreter `venv/bin/python`.
+- Satu folder `venv/` hanya bisa dipakai satu sistem: venv buatan WSL (`venv/bin/`) tidak bisa dipakai Python Windows (`venv\Scripts\`), begitu juga sebaliknya.
+- Jangan menjalankan `wsl ... docker compose` dari Git Bash: path `/mnt/c/...` diubah otomatis oleh Git Bash. Pakai terminal Ubuntu atau PowerShell.
 
 ---
 
