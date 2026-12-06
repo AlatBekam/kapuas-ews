@@ -9,11 +9,11 @@ Ambang lokal (SIMULASI): Waspada ≥ 400 cm, Siaga ≥ 450 cm, Awas ≥ 500 cm.
 | 2 | Putus broker | `bash edge/cut.sh stop` | node tetap mencatat, buffer naik, **alarm lokal tetap tercetak** | 6 | 6 | 6 | 8 baris `ALARM lokal` tercetak saat broker mati |
 | 3 | Restart node (paksa) | `kill` lalu `python edge/node.py` (buffer sama) | buffer **tidak hilang**, `seq` lanjut | 6→8 | 6 | 6 | persistensi SQLite terbukti |
 | 4 | Nyalakan broker | `bash edge/cut.sh start` | backlog terkirim berurutan (alarm dulu), buffer → 0 | 0 | 23 | 23 | semua pesan buffered terkirim, tanpa hilang |
-| 5 | Verifikasi | `python edge/verify.py --db edge/node_buffer.sqlite` | `HASIL: OK`, fog == cloud, 0 `msg_id` ganda | 0 | 23 | 23 | 13 baris gap `received_utc-ts_utc` > 3s |
+| 5 | Verifikasi | `python edge/verify.py --db edge/node_buffer.sqlite` | `HASIL: OK`, fog == cloud, 0 `msg_id` ganda | 0 | 23 | 23 | 13–14 baris gap `received_utc-ts_utc` > 3s |
 
 ## Bukti kunci
 - **Tidak ada data hilang/duplikat:** `readings` fog = cloud = 23 baris, `seq` 1–23 tanpa lubang, 0 `msg_id` ganda.
-- **Data dari buffer:** 13 baris punya selisih `received_utc - ts_utc` > 3 detik (sampai 32 s), membuktikan pesan tertahan di node saat jaringan putus lalu terkirim setelah pulih.
+- **Data dari buffer:** ±13–14 baris punya selisih `received_utc - ts_utc` > 3 detik (sampai ±33 s), membuktikan pesan tertahan di node saat jaringan putus lalu terkirim setelah pulih. Reproduksi: `bash edge/drill.sh`.
 - **Alarm lokal mandiri:** 8 baris alarm tercetak selama broker mati (tidak bergantung cloud).
 - **Prioritas:** setelah broker hidup, backlog alarm lebih dulu, lalu telemetri (lihat urutan `seq` alarm 7–12 lalu 13–16 pada log).
 

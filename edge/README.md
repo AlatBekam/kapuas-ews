@@ -18,7 +18,10 @@ python edge/verify.py --db edge/node_buffer.sqlite
 Demo cepat: `python edge/node.py --interval 1 --surge-after 5 --rise 20`
 Offline penuh: `python edge/node.py --no-broker` (buffer tetap tumbuh + alarm lokal tercetak).
 Putus/nyalakan broker: `bash edge/cut.sh stop|start|restart|status`.
+Gladi 5 langkah otomatis (untuk rekaman/B5): `bash edge/drill.sh` (reset: `--reset`).
 Uji unit (tanpa broker/DB): `cd edge && python -m unittest -v`.
+
+Tanpa `.env` lokal (mis. di worktree): set `KAPUAS_ENV=/path/ke/.env` dan `KAPUAS_PYTHON=/path/ke/venv/bin/python`.
 
 ## Berkas
 - `node.py` — node simulasi + buffer SQLite + alarm lokal + publisher QoS 1/backoff

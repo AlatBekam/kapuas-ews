@@ -7,10 +7,11 @@ def connect(cloud: bool = False):
     import psycopg
     from dotenv import load_dotenv
 
-    load_dotenv()
+    # KAPUAS_ENV: jalankan dari worktree tanpa .env lokal, arahkan ke .env checkout utama.
+    load_dotenv(os.environ.get("KAPUAS_ENV") or None)
     password = os.environ.get("POSTGRES_PASSWORD")
     if not password:
-        raise SystemExit("POSTGRES_PASSWORD kosong: salin .env.example menjadi .env lalu isi.")
+        raise SystemExit("POSTGRES_PASSWORD kosong: isi .env, atau set KAPUAS_ENV=/path/ke/.env")
     key, default = ("CLOUD_DB_PORT", "5433") if cloud else ("FOG_DB_PORT", "5432")
     return psycopg.connect(
         host=os.environ.get("EDGE_DB_HOST", "localhost"),
