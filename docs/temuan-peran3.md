@@ -7,7 +7,7 @@ Log temuan selama pengerjaan, untuk bahan laporan dan persiapan tanya jawab. Dii
 - **Keputusan desain**: pilihan yang perlu alasan (Bab 5 meminta tiga keputusan desain beserta alasannya).
 - Status: **Terbuka** = belum selesai / belum diputuskan, **Selesai** = sudah ada bukti.
 
-Terakhir diperbarui: 6 Desember 2026.
+Terakhir diperbarui: 9 Desember 2026.
 
 ---
 
@@ -97,7 +97,35 @@ Index Scan using villages_geom_idx on villages v
 Execution Time: 13.296 ms
 ```
 
-## 5. Tindak lanjut terbuka
+## 5. Asal data debit dan prakiraan cuaca (bahan Bab 2)
+
+Kedua data diambil otomatis oleh skrip Python dari API publik, disimpan di db-cloud, lalu dibaca dashboard dari DB. Browser tidak memanggil API langsung (brief R4).
+
+| | Debit sungai (GloFAS) | Prakiraan cuaca (BMKG) |
+|---|---|---|
+| Pembuat data asli | GloFAS v4, Copernicus Emergency Management Service. Debit **keluaran model hidrologi** (~5 km), bukan pengukuran sensor | BMKG (Badan Meteorologi, Klimatologi, dan Geofisika) |
+| Diambil lewat | Open-Meteo Flood API: `https://flood-api.open-meteo.com/v1/flood` | API publik BMKG: `https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=<kode desa>` |
+| Yang diminta | Titik Putussibau (0.856053, 112.925850), `river_discharge`, 30 hari ke belakang + 7 hari prakiraan | Satu permintaan per desa dengan kode Kemendagri dari tabel `villages` (BIG): 282 desa Kapuas Hulu |
+| Isi | Debit harian (m³/s) | Prakiraan 3 hari, per 3 jam: suhu, kelembapan, curah hujan (`tp`, asumsi mm; T-06), deskripsi cuaca |
+| Skrip | `db/ingest/open_meteo_flood.py` | `db/ingest/bmkg_forecast.py` (jeda 1,1 detik per desa) |
+| Tabel | `discharge_daily` | `weather_forecast` |
+| Batas akses | Gratis non-komersial: 600/menit, 10.000/hari | 60 permintaan/menit/IP |
+| Pembaruan sumber | Harian | 2× sehari |
+| Lisensi / atribusi | CC BY 4.0; tautan "Weather data by Open-Meteo.com" wajib di dekat data | BMKG wajib dicantumkan sebagai sumber |
+| Catatan jujur | Titik dipetakan ke sel grid 0.875, 112.925 (~2 km ke utara); lihat T-01 | Arti `tp` tidak didefinisikan di halaman resmi; lihat T-06 |
+
+Setiap percobaan ingest dicatat di `source_status`; panel "Kesegaran data" di dashboard menandai data yang basi (GloFAS > 26 jam, BMKG > 13 jam).
+
+**Operasional:** kedua skrip tidak berjalan otomatis (T-10). Jalankan ulang sebelum demo, dari folder `kapuas-ews` di terminal WSL:
+
+```bash
+venv/bin/python db/ingest/open_meteo_flood.py
+venv/bin/python db/ingest/bmkg_forecast.py      # ~5 menit untuk 282 desa
+```
+
+## 6. Tindak lanjut terbuka
+
+- [ ] Jalankan ulang `open_meteo_flood.py` dan `bmkg_forecast.py` sebelum gladi dan showcase (data terakhir diambil 6 Des 2026).
 
 - [x] Batas desa Kapuas Hulu dari BIG, impor ke `villages`, BMKG untuk 282 desa (T-07).
 - [x] Kueri `ST_Intersects` dan `ST_Buffer` + `EXPLAIN` ketiga kueri (T-12).
