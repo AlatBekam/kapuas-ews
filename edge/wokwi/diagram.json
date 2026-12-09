@@ -12,12 +12,12 @@
   "connections": [
     [ "esp:3V3", "pot1:VCC", "red", [] ],
     [ "esp:GND.1", "pot1:GND", "black", [] ],
-    [ "esp:34", "pot1:SIG", "green", [] ],
-    [ "esp:4", "btn1:1.l", "green", [] ],
+    [ "esp:D34", "pot1:SIG", "green", [] ],
+    [ "esp:D4", "btn1:1.l", "green", [] ],
     [ "esp:GND.1", "btn1:2.r", "black", [] ],
-    [ "esp:2", "led1:A", "green", [] ],
+    [ "esp:D2", "led1:A", "green", [] ],
     [ "esp:GND.1", "led1:C", "black", [] ],
-    [ "esp:15", "bz1:1", "green", [] ],
+    [ "esp:D15", "bz1:1", "green", [] ],
     [ "esp:GND.1", "bz1:2", "black", [] ]
   ]
 }

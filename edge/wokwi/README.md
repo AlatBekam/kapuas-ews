@@ -14,7 +14,8 @@ Wokwi ESP32 --(WiFi virtual, internet)--> broker publik
 ## Berkas
 - `sketch.ino` — firmware (baca sensor → buffer LittleFS → QoS1 + hapus setelah PUBACK → alarm lokal).
 - `diagram.json` — rangkaian: potensiometer (muka air), tombol (surge), LED + buzzer (alarm).
-- `libraries.txt` — AsyncMqttClient, AsyncTCP, ArduinoJson.
+- `libraries.txt` — AsyncMqttClient, **Async TCP** (ESP32Async), ArduinoJson.
+  `AsyncTCP` lama (me-no-dev) crash (`assert failed`) di ESP32 core 3.x begitu WiFi tersambung.
 - `wokwi.toml` — hanya untuk ekstensi VS Code.
 
 ## Langkah menjalankan
@@ -22,8 +23,11 @@ Wokwi ESP32 --(WiFi virtual, internet)--> broker publik
 2. Tempel isi `sketch.ino` dan `diagram.json`. Tambahkan library dari `libraries.txt`.
 3. Ganti `TOPIC_ROOT` di `sketch.ino` menjadi prefix unik Anda, mis. `kapuas-demo-abc123`.
    Topik publik anonim — prefix acak menghindari tabrakan dengan orang lain.
-4. Start simulator. Firmware masuk mode `Wokwi-GUEST`; potensiometer mengatur muka air,
-   tombol menambah +40 cm ("surge"), LED/buzzer menyala saat level > 0.
+4. Start simulator. Firmware masuk `Wokwi-GUEST` (kanal 6); potensiometer mengatur muka air
+   200–550 cm, tombol menyalakan/mematikan surge +60 cm. Alarm lokal dievaluasi tiap 200 ms:
+   LED menyala mulai Waspada (≥400), buzzer berbunyi putus-putus mulai Siaga (≥450), lebih cepat saat Awas.
+   Pesan dikirim tiap 5 dtk (**demo dipercepat**, kontrak 1/menit) sebagai **`node02`**.
+   Pembacaan baru dicatat setelah jam NTP sinkron (tanpa RTC, `ts_utc` sebelum itu salah).
 5. Bridge native sudah ada di `edge/mosquitto/mosquitto.conf`
    (`topic # in 1 kapuas/ <prefix>/`). Pastikan prefix di config **sama** dengan
    `TOPIC_ROOT` firmware, lalu restart broker: `docker compose restart mosquitto`.
@@ -36,12 +40,16 @@ Wokwi ESP32 --(WiFi virtual, internet)--> broker publik
 Semua lewat env (relay) dan konstanta (firmware):
 - Broker lain (mis. HiveMQ Cloud, auth+TLS): ubah `MQTT_HOST`/`MQTT_PORT` di `sketch.ino`
   dan `PUBLIC_HOST`/`PUBLIC_PORT` di relay (HiveMQ butuh TLS 8883 + username/password).
-- For quick demo, `PERIOD_MS` di `sketch.ino` bisa dikecilkan (mis. 3000).
+- Interval kirim: `PERIOD_MS` di `sketch.ino` (default demo 5000; kontrak 60000).
+- `node02` harus ada di tabel `nodes` kedua DB: jalankan ulang `db/seed_points.sql`.
+  node_id dipisah dari `node.py` (node01) agar `msg_id` tidak bentrok dan dibuang `ON CONFLICT`.
 
 ## Batasan (jujur)
 - **Simulasi**, bukan hardware asli. Yang "nyata": firmware, logika buffer/QoS, aliran MQTT —
   bisa di-flash ke ESP32 sungguhan.
 - ESP tidak menjalankan SQLite; buffer = file JSONL di LittleFS (ditulis ulang tiap perubahan).
+  **Di Wokwi web partisi `spiffs` tidak ada**, LittleFS gagal mount dan buffer hanya di RAM
+  (hilang saat reset). Uji "buffer tahan restart" didemokan dengan `node.py`, bukan Wokwi.
 - **Semantik offline-first berbeda dari `node.py`:** PUBACK datang dari broker **publik**,
   bukan fog. Jika fog mati tapi internet hidup, buffer bisa terkuras ke publik sebelum
   sampai `db-fog`. Relay saat ini meneruskan best-effort (jika relay/lokal mati, pesan
