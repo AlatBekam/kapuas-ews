@@ -7,7 +7,7 @@ Log temuan selama pengerjaan, untuk bahan laporan dan persiapan tanya jawab. Dii
 - **Keputusan desain**: pilihan yang perlu alasan (Bab 5 meminta tiga keputusan desain beserta alasannya).
 - Status: **Terbuka** = belum selesai / belum diputuskan, **Selesai** = sudah ada bukti.
 
-Terakhir diperbarui: 9 Desember 2026.
+Terakhir diperbarui: 9 Desember 2026 (integrasi Peran 2 + 3).
 
 ---
 
@@ -29,6 +29,7 @@ Terakhir diperbarui: 9 Desember 2026.
 | K-12 | Aksesibilitas terukur: kontras semua pasangan warna 6,2:1 sampai 15,6:1 (syarat 4,5:1); status selalu warna + bentuk + label; semua kontrol bisa dicapai keyboard dengan fokus 3 px; target sentuh 44 px; tidak ada luapan horizontal di lebar 500 px. | Alat cek kontras WCAG; pemeriksaan di browser (fokus, ukuran target, `scrollWidth`). | 5 |
 | K-14 | **Dua Open API nyata terbukti berjalan ke DB**: Open-Meteo Flood (37 hari debit) dan BMKG (5.358 prakiraan untuk 282 desa, tidak ada desa terlewat). Syarat brief R4 terpenuhi. | `source_status`: `open_meteo_flood` dan `bmkg_forecast` sukses tanpa error, 6 Des 2026. | 2, 5 |
 | K-15 | Batas desa resmi BIG diambil otomatis dari layanan publik (tanpa unduh manual); kode desa `KDEPUM` langsung menjadi kunci penghubung ke BMKG. 282 desa, 23 kecamatan, semua geometri valid. Kueri `ST_Buffer` memakai data yang seluruhnya nyata. | `db/ingest/big_villages.py`; verifikasi `ST_IsValid` di DB. | 2, 5 |
+| K-16 | **Integrasi Peran 2 + 3 berhasil (titik integrasi 1):** data node SIMULASI mengalir node → MQTT → db-fog → sinkron → db-cloud → dashboard. Status tertinggi naik otomatis ke **Awas**, alert berjenjang teragregasi muncul (muka air node01 dan node02, 35 fasilitas, 13 desa), dan data basi ditandai sebagai alert operasional. | 9 Des 2026: `readings` 45 baris identik di db-fog dan db-cloud (terakhir 16.00 WIB); tangkapan layar dashboard 16.04 WIB: status Awas, node01 510,2 cm, node02 530 cm. | 5, 6 |
 | K-13 | Keamanan dashboard: teks dari data (nama OSM) selalu lewat `textContent` (anti-XSS); parameter `radius` divalidasi 100-5000 m; server hanya di `127.0.0.1`; tiga variasi path traversal ke `.env`/`schema.sql` ditolak (404). | `app.js`, `server.py`, 3 unit test `test_server.py`, uji `curl --path-as-is`. | 4 |
 
 ## 2. Keterbatasan
@@ -48,11 +49,14 @@ Terakhir diperbarui: 9 Desember 2026.
 | T-11 | Overpass API publik sempat 502 (Bad Gateway). | Impor OSM tidak boleh dijalankan saat demo; ketergantungan pada layanan eksternal adalah SPOF untuk impor (bukan untuk dashboard). | 4, 6 | Selesai (mitigasi: data sudah di DB) |
 | T-12 | Bukti indeks diukur pada data kecil (86 fasilitas, 1 zona, 282 desa). | Setelah data desa masuk, `EXPLAIN` diulang: ketiga kueri tetap memakai indeks (K-04). | 5 | Selesai |
 | T-13 | Peta dasar (tile OSM) diambil dari internet. Saat internet putus, latar peta kosong (warna kertas), tetapi layer milik sendiri (sungai, zona, fasilitas, node) tetap tampil dari API lokal. | Peta kurang konteks saat offline. Belum diuji dengan internet benar-benar dimatikan. | 4, 6 | Terbuka: uji saat gladi |
-| T-14 | Status tertinggi masih "Belum dapat ditentukan" karena belum ada pembacaan node (Peran 2) dan prediksi model (Peran 1). Teks tindakan per level adalah rumusan prototipe, bukan SOP resmi BPBD. | Demo status dan alert berjenjang menunggu data Peran 1 dan 2. | 1, 5 | Terbuka: integrasi Peran 1 dan 2 |
+| T-14 | Status tertinggi dan alert berjenjang sudah berjalan dari pembacaan node (K-16), tetapi KPI "Peluang lewat ambang" masih kosong karena tabel `predictions` (Peran 1) belum terisi. Teks tindakan per level adalah rumusan prototipe, bukan SOP resmi BPBD. | Status saat ini hanya berdasar node SIMULASI, belum berdasar model prediksi. | 1, 5 | Terbuka: integrasi Peran 1 |
 | T-15 | Server dashboard memakai `http.server` bawaan Python: satu proses, tanpa autentikasi dan TLS, hanya bisa diakses dari laptop yang sama. | Cukup untuk prototipe di satu laptop demo; bukan untuk penggunaan jaringan. | 4, 7 | Diterima untuk prototipe |
 | T-17 | Batas desa BIG adalah data 2023 (metadata `TASWIL1000020230928`) dan dikirim dalam koordinat 3D (Z) sehingga harus dipaksa 2D (`ST_Force2D`); poligon dirapikan `ST_MakeValid`. Layanan BIG tidak menyatakan lisensi; atribusi "Sumber: BIG" tetap dicantumkan. Di peta, batas desa disederhanakan ~30 m supaya ringan; perhitungan luas memakai geometri asli. | Batas desa bisa berbeda dari kondisi terbaru; tampilan batas di peta sedikit kurang presisi. | 2 | Selesai (tercatat) |
 | T-18 | Persentase desa tergenang (kueri 1) dan daftar desa beririsan genangan diturunkan dari zona SIMULASI. Prakiraan hujan dihitung dengan menjumlah `tp` BMKG 24 jam ke depan (bergantung asumsi T-06). | Wajib label SIMULASI; angka hujan perlu disebut sebagai asumsi. | 3, 5 | Selesai (tercatat) |
 | T-16 | Uji tampilan HP dilakukan di lebar 500 px (batas minimum jendela browser saat pengujian), bukan 390 px. | Lebar HP sangat kecil belum terbukti. | 5 | Terbuka (prioritas rendah: target utama proyektor) |
+| T-19 | **Bug tampilan:** ikon bentuk level Awas (segi delapan) diisi warna merah yang sama dengan latar status/alert Awas, sehingga bentuknya tidak terlihat (hanya garis tepi). Melanggar prinsip "status tidak hanya lewat warna" untuk level tertinggi. | Penguji uji 5 detik bisa tidak membedakan bentuk level Awas; kontras grafis < 3:1. | 5 | Terbuka: usulan perbaikan, isi bentuk putih di latar Awas |
+| T-20 | KPI "Debit hari ini" dan "Debit maks. 3 hari" memakai baris `discharge_daily` untuk tanggal hari ini, yang bisa berupa **prakiraan lama** bila ingest basi (9 Des menampilkan prakiraan buatan 6 Des: 1.025 m³/s) tanpa keterangan di KPI. Panel kesegaran data memang menandai GloFAS basi. | Operator bisa mengira angka itu data terbaru. | 5 | Terbuka: usulan tambah keterangan "prakiraan dibuat <tanggal>" di KPI |
+| T-21 | KPI "Muka air" hanya menampilkan node pertama (node01); node02 hanya muncul di alert dan panel kesegaran. | Nilai node lain tidak terlihat di KPI. | 5 | Terbuka (prioritas rendah) |
 
 ## 3. Keputusan desain
 
@@ -134,6 +138,8 @@ venv/bin/python db/ingest/bmkg_forecast.py      # ~5 menit untuk 282 desa
 - [ ] Konfirmasi arti field `tp` BMKG (T-06).
 - [ ] Opsional: ganti zona SIMULASI dengan digitasi citra banjir nyata (T-02).
 - [ ] Uji 5 detik dashboard pada 2 orang di luar kelompok (6 pertanyaan review UI, Lampiran D brief), catat hasilnya.
-- [ ] Tangkapan layar dashboard untuk Bab 5 (setelah data node/prediksi masuk, supaya status dan alert berjenjang terlihat) (T-14).
+- [ ] Tangkapan layar dashboard untuk Bab 5: status Awas dan alert berjenjang sudah bisa diambil (K-16); ambil ulang setelah T-19 diperbaiki, ingest dijalankan ulang (T-20), dan `predictions` Peran 1 masuk.
+- [ ] Perbaiki ikon level Awas yang tidak terlihat (T-19).
+- [ ] Tambah keterangan umur prakiraan pada KPI debit (T-20).
 - [ ] Uji peta saat internet benar-benar putus (T-13).
 - [ ] Pilih tiga keputusan desain untuk Bab 5. Usulan: D-01 (Leaflet), D-07 (gaya terang untuk proyektor), D-08 (motif SIMULASI).
