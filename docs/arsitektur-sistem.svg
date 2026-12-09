@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1060" viewBox="0 0 1600 1060" font-family="Segoe UI, system-ui, sans-serif" fill="#1C2430">
+  <!-- Diagram arsitektur Kapuas EWS sesuai implementasi (9 Des 2026). Sumber teks: diedit langsung di file ini, lalu render ulang ke PNG. -->
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1C2430"/>
+    </marker>
+    <marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4A5361"/>
+    </marker>
+    <style>
+      .layer-title { font-size: 20px; font-weight: 700; }
+      .layer-sub { font-size: 14px; fill: #4A5361; }
+      .box { fill: #FFFFFF; stroke: #1C2430; stroke-width: 1.5; }
+      .box-sim { fill: #FFFFFF; stroke: #4A5361; stroke-width: 2; stroke-dasharray: 7 4; }
+      .t { font-size: 15px; }
+      .tb { font-size: 16px; font-weight: 700; }
+      .ts { font-size: 13px; fill: #4A5361; }
+      .lbl { font-size: 13px; font-weight: 600; }
+      .flow { stroke: #1C2430; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+      .backup { stroke: #4A5361; stroke-width: 1.8; fill: none; stroke-dasharray: 6 4; marker-end: url(#arrow-muted); }
+      .warn { fill: #B3261E; font-size: 14px; font-weight: 700; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="1060" fill="#F7F6F2"/>
+  <text x="20" y="36" font-size="24" font-weight="700">Arsitektur Kapuas EWS: Peringatan Dini Banjir DAS Kapuas (prototipe)</text>
+  <text x="20" y="58" class="layer-sub">Sesuai implementasi 9 Des 2026. Tepi putus-putus = SIMULASI. Sumber → ingestion → penyimpanan → API → presentasi.</text>
+
+  <!-- ===================== EDGE ===================== -->
+  <rect x="20" y="80" width="290" height="720" rx="8" fill="#EAF0F6" stroke="#1F5A85" stroke-width="1.5"/>
+  <text x="36" y="110" class="layer-title">EDGE</text>
+  <text x="36" y="130" class="layer-sub">lapangan, perangkat disimulasikan</text>
+
+  <rect x="40" y="150" width="250" height="110" rx="6" class="box-sim"/>
+  <text x="56" y="178" class="tb">Node sensor muka air</text>
+  <text x="56" y="200" class="t">node01, node02 (SIMULASI)</text>
+  <text x="56" y="222" class="ts">skrip Python / Wokwi, 1 bacaan/menit</text>
+  <text x="56" y="242" class="ts">msg_id unik + waktu UTC</text>
+
+  <rect x="40" y="290" width="250" height="90" rx="6" class="box"/>
+  <text x="56" y="318" class="tb">BUFFER SQLite persisten</text>
+  <text x="56" y="340" class="ts">antrean: alarm → terbaru → riwayat</text>
+  <text x="56" y="360" class="ts">hapus hanya setelah ACK (QoS 1)</text>
+
+  <rect x="40" y="410" width="250" height="90" rx="6" class="box"/>
+  <text x="56" y="438" class="tb">ALARM LOKAL</text>
+  <text x="56" y="460" class="ts">evaluasi ambang di node</text>
+  <text x="56" y="480" class="ts">tetap jalan saat broker/cloud mati</text>
+
+  <text x="40" y="540" class="warn">Alarm lokal tidak bergantung</text>
+  <text x="40" y="560" class="warn">pada fog maupun cloud.</text>
+
+  <path d="M165,260 V290" class="flow"/>
+  <path d="M165,380 V410" class="flow"/>
+
+  <!-- ===================== FOG ===================== -->
+  <rect x="340" y="80" width="420" height="720" rx="8" fill="#ECF4EC" stroke="#2E7D4F" stroke-width="1.5"/>
+  <text x="356" y="110" class="layer-title">FOG</text>
+  <text x="356" y="130" class="layer-sub">posko BPBD (laptop demo)</text>
+
+  <rect x="380" y="150" width="340" height="80" rx="6" class="box"/>
+  <text x="396" y="178" class="tb">Mosquitto (broker MQTT)</text>
+  <text x="396" y="200" class="ts">topik kapuas/&lt;node&gt;/telemetry | alarm</text>
+  <text x="396" y="218" class="ts">QoS 1, persistence; "tombol putus" = stop broker</text>
+
+  <rect x="380" y="270" width="340" height="80" rx="6" class="box"/>
+  <text x="396" y="298" class="tb">subscriber.py (idempoten)</text>
+  <text x="396" y="320" class="ts">INSERT ... ON CONFLICT (msg_id) DO NOTHING</text>
+
+  <path d="M380,425 a170,16 0 0,0 340,0 v70 a170,16 0 0,1 -340,0 z" class="box"/>
+  <ellipse cx="550" cy="425" rx="170" ry="16" class="box"/>
+  <text x="400" y="470" class="tb">db-fog (PostGIS, port 5432)</text>
+  <text x="400" y="492" class="ts">readings dari node (penyimpanan sementara)</text>
+
+  <rect x="380" y="560" width="340" height="80" rx="6" class="box"/>
+  <text x="396" y="588" class="tb">sync.py --loop (idempoten)</text>
+  <text x="396" y="610" class="ts">kirim readings yang belum ada di cloud</text>
+  <text x="396" y="628" class="ts">kunci anti-duplikat: msg_id</text>
+
+  <path d="M550,230 V270" class="flow"/>
+  <path d="M550,350 V409" class="flow"/>
+  <path d="M550,511 V560" class="flow"/>
+
+  <!-- edge -> fog -->
+  <path d="M290,190 H380" class="flow"/>
+  <text x="300" y="176" class="lbl">MQTT QoS 1</text>
+
+  <!-- ===================== CLOUD ===================== -->
+  <rect x="790" y="80" width="460" height="720" rx="8" fill="#F6F1E4" stroke="#8A6A00" stroke-width="1.5"/>
+  <text x="806" y="110" class="layer-title">CLOUD</text>
+  <text x="806" y="130" class="layer-sub">pusat (PostGIS kedua, proses terpisah)</text>
+
+  <path d="M830,180 a190,18 0 0,0 380,0 v210 a190,18 0 0,1 -380,0 z" class="box"/>
+  <ellipse cx="1020" cy="180" rx="190" ry="18" class="box"/>
+  <text x="850" y="228" class="tb">db-cloud (PostGIS, port 5433)</text>
+  <text x="850" y="254" class="t">readings (hasil sinkron)</text>
+  <text x="850" y="276" class="t">discharge_daily, weather_forecast</text>
+  <text x="850" y="298" class="t">villages, facilities, river_points</text>
+  <text x="850" y="320" class="t">flood_zones (SIMULASI)</text>
+  <text x="850" y="342" class="t">predictions (model Peran 1)</text>
+  <text x="850" y="364" class="t">source_status (kesegaran sumber)</text>
+  <text x="850" y="386" class="ts">SRID 4326, indeks GiST, waktu UTC</text>
+
+  <rect x="830" y="560" width="380" height="150" rx="6" class="box"/>
+  <text x="846" y="588" class="tb">Ingestion + CACHE (worker Python)</text>
+  <text x="846" y="612" class="t">open_meteo_flood.py, bmkg_forecast.py</text>
+  <text x="846" y="634" class="t">big_villages.py, osm_facilities.py</text>
+  <text x="846" y="656" class="t">osm_flood_zone_sim.py (SIMULASI)</text>
+  <text x="846" y="680" class="ts">retry + backoff, idempoten (ON CONFLICT),</text>
+  <text x="846" y="698" class="ts">tiap percobaan dicatat di source_status</text>
+
+  <path d="M1020,560 V426" class="flow"/>
+  <text x="1030" y="500" class="lbl">tulis (cache)</text>
+
+  <!-- fog -> cloud sync -->
+  <path d="M720,600 H770 V300 H830" class="flow"/>
+  <text transform="translate(764,450) rotate(-90)" text-anchor="middle" class="lbl">SINKRON fog → cloud (idempoten)</text>
+
+  <!-- ===================== PRESENTASI ===================== -->
+  <rect x="1280" y="80" width="300" height="720" rx="8" fill="#F1EDF6" stroke="#5B4A85" stroke-width="1.5"/>
+  <text x="1296" y="110" class="layer-title">API + PRESENTASI</text>
+  <text x="1296" y="130" class="layer-sub">di sisi cloud</text>
+
+  <rect x="1300" y="160" width="260" height="110" rx="6" class="box"/>
+  <text x="1316" y="188" class="tb">API kecil (server.py)</text>
+  <text x="1316" y="210" class="ts">http.server, port 8080, localhost</text>
+  <text x="1316" y="230" class="ts">/api/overview, /api/map,</text>
+  <text x="1316" y="248" class="ts">/api/priority, /api/villages</text>
+
+  <rect x="1300" y="320" width="260" height="130" rx="6" class="box"/>
+  <text x="1316" y="348" class="tb">Dashboard Command Center</text>
+  <text x="1316" y="370" class="ts">Leaflet (lokal), baca DB sendiri</text>
+  <text x="1316" y="390" class="ts">3 kueri PostGIS: ST_Intersects,</text>
+  <text x="1316" y="408" class="ts">ST_DWithin, ST_Buffer</text>
+  <text x="1316" y="428" class="ts">status 4 tingkat + alert berjenjang</text>
+
+  <path d="M1210,215 H1300" class="flow"/>
+  <text x="1218" y="205" class="lbl">baca</text>
+  <path d="M1430,270 V320" class="flow"/>
+
+  <rect x="1300" y="490" width="260" height="210" rx="6" fill="#FFF1C2" stroke="#6B4E00" stroke-width="1.5"/>
+  <text x="1316" y="518" class="tb" fill="#6B4E00">FAILOVER (perilaku nyata)</text>
+  <text x="1316" y="542" class="ts" fill="#6B4E00">db-cloud / API gagal: dashboard</text>
+  <text x="1316" y="560" class="ts" fill="#6B4E00">tetap menampilkan DATA TERAKHIR</text>
+  <text x="1316" y="578" class="ts" fill="#6B4E00">+ banner peringatan, pulih otomatis</text>
+  <text x="1316" y="602" class="ts" fill="#6B4E00">Sumber API basi: ditandai di panel</text>
+  <text x="1316" y="620" class="ts" fill="#6B4E00">kesegaran data (source_status)</text>
+  <text x="1316" y="644" class="ts" fill="#6B4E00">Dashboard cadangan otomatis:</text>
+  <text x="1316" y="662" class="ts" fill="#6B4E00">belum ada (rencana, failover manual)</text>
+  <path d="M1430,450 V490" class="backup"/>
+
+  <!-- ===================== SUMBER DATA NYATA ===================== -->
+  <rect x="790" y="830" width="460" height="200" rx="8" fill="#EFEFEC" stroke="#4A5361" stroke-width="1.5"/>
+  <text x="806" y="860" class="layer-title">SUMBER DATA NYATA (Open API, internet)</text>
+  <text x="806" y="888" class="t">Open-Meteo Flood: debit GloFAS v4 (CC BY 4.0)</text>
+  <text x="806" y="912" class="t">BMKG: prakiraan cuaca per desa (adm4)</text>
+  <text x="806" y="936" class="t">BIG: batas desa/kelurahan (ArcGIS REST)</text>
+  <text x="806" y="960" class="t">OpenStreetMap (Overpass): fasilitas, sungai</text>
+  <text x="806" y="988" class="ts">browser tidak memanggil API langsung; semua lewat ingest ke DB</text>
+  <path d="M1020,830 V710" class="flow"/>
+
+  <!-- ===================== BACKUP ===================== -->
+  <rect x="340" y="830" width="420" height="200" rx="8" fill="#FFFFFF" stroke="#4A5361" stroke-width="1.5" stroke-dasharray="7 4"/>
+  <text x="356" y="860" class="layer-title">BACKUP 3-2-1</text>
+  <text x="356" y="888" class="t">pg_dump db-cloud (semua data) + db-fog</text>
+  <text x="356" y="912" class="t">1) laptop demo  2) flashdisk offline</text>
+  <text x="356" y="936" class="t">3) salinan cloud (Drive kelompok)</text>
+  <text x="356" y="960" class="t">uji restore 1x dicatat (Peran 4)</text>
+  <path d="M380,470 H360 V830" class="backup"/>
+  <path d="M830,360 H806 V770 H700 V830" class="backup"/>
+  <text x="712" y="762" class="ts">pg_dump</text>
+
+  <!-- ===================== CATATAN GANGGUAN ===================== -->
+  <rect x="20" y="830" width="290" height="200" rx="8" fill="#FFFFFF" stroke="#1C2430" stroke-width="1.5"/>
+  <text x="36" y="860" class="tb">Saat gangguan (uji R5)</text>
+  <text x="36" y="886" class="ts">Broker mati: node menyimpan di buffer,</text>
+  <text x="36" y="904" class="ts">alarm lokal tetap; kirim ulang saat pulih</text>
+  <text x="36" y="928" class="ts">Sinkron putus: db-fog menampung,</text>
+  <text x="36" y="946" class="ts">dikirim ulang tanpa duplikat (msg_id)</text>
+  <text x="36" y="970" class="ts">Cloud/API gagal: dashboard data terakhir</text>
+  <text x="36" y="994" class="ts">Prototipe pembelajaran, bukan sistem resmi.</text>
+</svg>

@@ -7,6 +7,7 @@ Isi yang diharapkan:
 - Tabel B1–B6 (B1 dari Peran 1, B5 dari Peran 2)
 - catatan uji restore backup
 - laporan akhir PDF (≤ 15 halaman di luar lampiran) dan slide showcase
+- `arsitektur-sistem.png` (+ sumber `arsitektur-sistem.svg`, bisa diedit sebagai teks): diagram arsitektur sesuai implementasi 9 Des 2026; ditinjau Peran 4 sebelum dipakai di Bab 4
 - `temuan-peran3.md`: log kelebihan, keterbatasan, dan keputusan desain dari Peran 3 (bahan Bab 2, 4, 5, 7)
 
 ## Bahan dari Peran 2 (edge)
