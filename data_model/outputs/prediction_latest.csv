@@ -1,0 +1,2 @@
+point_id,issued_day,horizon_days,model_name,prob,threshold,alert_level,discharge_now_m3s,threshold_discharge_m3s
+kapuas_putussibau,2026-12-09,3,random_forest,0.481,0.1,2,1115.86,1098.01
