@@ -54,8 +54,8 @@ Terakhir diperbarui: 9 Desember 2026 (integrasi Peran 2 + 3).
 | T-17 | Batas desa BIG adalah data 2023 (metadata `TASWIL1000020230928`) dan dikirim dalam koordinat 3D (Z) sehingga harus dipaksa 2D (`ST_Force2D`); poligon dirapikan `ST_MakeValid`. Layanan BIG tidak menyatakan lisensi; atribusi "Sumber: BIG" tetap dicantumkan. Di peta, batas desa disederhanakan ~30 m supaya ringan; perhitungan luas memakai geometri asli. | Batas desa bisa berbeda dari kondisi terbaru; tampilan batas di peta sedikit kurang presisi. | 2 | Selesai (tercatat) |
 | T-18 | Persentase desa tergenang (kueri 1) dan daftar desa beririsan genangan diturunkan dari zona SIMULASI. Prakiraan hujan dihitung dengan menjumlah `tp` BMKG 24 jam ke depan (bergantung asumsi T-06). | Wajib label SIMULASI; angka hujan perlu disebut sebagai asumsi. | 3, 5 | Selesai (tercatat) |
 | T-16 | Uji tampilan HP dilakukan di lebar 500 px (batas minimum jendela browser saat pengujian), bukan 390 px. | Lebar HP sangat kecil belum terbukti. | 5 | Terbuka (prioritas rendah: target utama proyektor) |
-| T-19 | **Bug tampilan:** ikon bentuk level Awas (segi delapan) diisi warna merah yang sama dengan latar status/alert Awas, sehingga bentuknya tidak terlihat (hanya garis tepi). Melanggar prinsip "status tidak hanya lewat warna" untuk level tertinggi. | Penguji uji 5 detik bisa tidak membedakan bentuk level Awas; kontras grafis < 3:1. | 5 | Terbuka: usulan perbaikan, isi bentuk putih di latar Awas |
-| T-20 | KPI "Debit hari ini" dan "Debit maks. 3 hari" memakai baris `discharge_daily` untuk tanggal hari ini, yang bisa berupa **prakiraan lama** bila ingest basi (9 Des menampilkan prakiraan buatan 6 Des: 1.025 m³/s) tanpa keterangan di KPI. Panel kesegaran data memang menandai GloFAS basi. | Operator bisa mengira angka itu data terbaru. | 5 | Terbuka: usulan tambah keterangan "prakiraan dibuat <tanggal>" di KPI |
+| T-19 | **Bug tampilan:** ikon bentuk level Awas (segi delapan) diisi warna merah yang sama dengan latar status/alert Awas, sehingga bentuknya tidak terlihat (hanya garis tepi). Melanggar prinsip "status tidak hanya lewat warna" untuk level tertinggi. | Penguji uji 5 detik bisa tidak membedakan bentuk level Awas; kontras grafis < 3:1. | 5 | Selesai 9 Des 2026: isi bentuk putih di latar Awas (kontras 6,54:1), diverifikasi di browser. Catatan: pada ukuran 24 px segi delapan masih mirip lingkaran; label teks level tetap jadi pembeda utama |
+| T-20 | KPI "Debit hari ini" dan "Debit maks. 3 hari" memakai baris `discharge_daily` untuk tanggal hari ini, yang bisa berupa **prakiraan lama** bila ingest basi (9 Des menampilkan prakiraan buatan 6 Des: 1.025 m³/s) tanpa keterangan di KPI. Panel kesegaran data memang menandai GloFAS basi. | Operator bisa mengira angka itu data terbaru. | 5 | Selesai 9 Des 2026: KPI debit menyebut "prakiraan GloFAS diambil <waktu WIB>" dan berwarna peringatan + "perlu diperbarui" bila > 26 jam |
 | T-21 | KPI "Muka air" hanya menampilkan node pertama (node01); node02 hanya muncul di alert dan panel kesegaran. | Nilai node lain tidak terlihat di KPI. | 5 | Terbuka (prioritas rendah) |
 
 ## 3. Keputusan desain
@@ -139,7 +139,7 @@ venv/bin/python db/ingest/bmkg_forecast.py      # ~5 menit untuk 282 desa
 - [ ] Opsional: ganti zona SIMULASI dengan digitasi citra banjir nyata (T-02).
 - [ ] Uji 5 detik dashboard pada 2 orang di luar kelompok (6 pertanyaan review UI, Lampiran D brief), catat hasilnya.
 - [ ] Tangkapan layar dashboard untuk Bab 5: status Awas dan alert berjenjang sudah bisa diambil (K-16); ambil ulang setelah T-19 diperbaiki, ingest dijalankan ulang (T-20), dan `predictions` Peran 1 masuk.
-- [ ] Perbaiki ikon level Awas yang tidak terlihat (T-19).
-- [ ] Tambah keterangan umur prakiraan pada KPI debit (T-20).
+- [x] Perbaiki ikon level Awas yang tidak terlihat (T-19).
+- [x] Tambah keterangan umur prakiraan pada KPI debit (T-20).
 - [ ] Uji peta saat internet benar-benar putus (T-13).
 - [ ] Pilih tiga keputusan desain untuk Bab 5. Usulan: D-01 (Leaflet), D-07 (gaya terang untuk proyektor), D-08 (motif SIMULASI).

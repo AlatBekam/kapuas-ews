@@ -195,7 +195,7 @@ Di tanya jawab, **setiap anggota harus bisa menjelaskan kode dan angka di bagian
 
 **Tujuan:** dashboard Command Center yang membaca dari DB sendiri, menjawab keputusan dalam 5 detik, dan tidak menampilkan peta kosong saat sumber gagal.
 
-**Status (9 Des 2026):** bagian teknis selesai; **integrasi dengan Peran 2 berhasil** (data node tampil di dashboard, status dan alert berjenjang berjalan). Sisa: integrasi `predictions` Peran 1, perbaikan ikon level Awas dan keterangan umur prakiraan debit, uji 5 detik, Bab 5. Log temuan: [`docs/temuan-peran3.md`](docs/temuan-peran3.md).
+**Status (9 Des 2026):** bagian teknis selesai; **integrasi dengan Peran 2 berhasil** (data node tampil di dashboard, status dan alert berjenjang berjalan). Sisa: integrasi `predictions` Peran 1, uji 5 detik, Bab 5. Log temuan: [`docs/temuan-peran3.md`](docs/temuan-peran3.md).
 
 - [x] `db/schema.sql` sudah tersedia (Kontrak Bersama). Isi `river_points` dan `nodes` dulu lewat `db/seed_points.sql`.
 - [x] Impor data spasial: batas desa (282 desa, layanan publik BIG), poligon genangan (**SIMULASI**: buffer 500 m garis Sungai Kapuas OSM, karena tidak ada data genangan nyata), fasilitas OSM (86), titik sungai.

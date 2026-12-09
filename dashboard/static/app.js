@@ -117,10 +117,11 @@ function renderFreshness(ov) {
 }
 
 // ---------- KPI ----------
-function setKPI(id, value, note) {
+function setKPI(id, value, note, stale = false) {
   const el = $(id);
   el.querySelector(".kpi__value").textContent = value;
   el.querySelector(".kpi__note").textContent = note;
+  el.querySelector(".kpi__note").classList.toggle("stale", stale);
 }
 
 function renderKPIs(ov, priority) {
@@ -132,16 +133,26 @@ function renderKPIs(ov, priority) {
   }
 
   const todayUTC = new Date().toISOString().slice(0, 10);
+  // Debit hari ini dan ke depan adalah prakiraan GloFAS; sebutkan kapan prakiraan itu diambil (T-20).
+  const om = ov.sources.find((s) => s.source === "open_meteo_flood");
+  const madeAt = om && om.last_success_utc;
+  const qStale = !madeAt || Date.now() - Date.parse(madeAt) > STALE_MS.open_meteo_flood;
+  const madeNote = madeAt ? `prakiraan GloFAS diambil ${wib(madeAt)}${qStale ? ", perlu diperbarui" : ""}` : "waktu ambil tidak diketahui";
+
   const today = ov.discharge.find((d) => d.day === todayUTC);
-  setKPI("kpi-q-today", today ? `${fmtNum.format(today.q)} m³/s` : "-",
-    today ? "Keluaran model GloFAS, bukan pengukuran" : "Belum ada debit hari ini. Jalankan worker Open-Meteo.");
+  if (today) {
+    setKPI("kpi-q-today", `${fmtNum.format(today.q)} m³/s`,
+      today.forecast ? `Model, bukan pengukuran: ${madeNote}` : "Keluaran model GloFAS, bukan pengukuran", today.forecast && qStale);
+  } else {
+    setKPI("kpi-q-today", "-", "Belum ada debit hari ini. Jalankan worker Open-Meteo.", true);
+  }
 
   const next3 = ov.discharge.filter((d) => d.day > todayUTC).slice(0, 3);
   if (next3.length) {
     const max = next3.reduce((a, b) => (b.q > a.q ? b : a));
-    setKPI("kpi-q-max3", `${fmtNum.format(max.q)} m³/s`, `Puncak prakiraan ${fmtDay.format(new Date(max.day))}`);
+    setKPI("kpi-q-max3", `${fmtNum.format(max.q)} m³/s`, `Puncak ${fmtDay.format(new Date(max.day))}; ${madeNote}`, qStale);
   } else {
-    setKPI("kpi-q-max3", "-", "Belum ada prakiraan 3 hari. Jalankan worker Open-Meteo.");
+    setKPI("kpi-q-max3", "-", "Belum ada prakiraan 3 hari. Jalankan worker Open-Meteo.", true);
   }
 
   const withProb = ov.predictions.filter((p) => p.prob !== null);
