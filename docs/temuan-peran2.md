@@ -164,7 +164,7 @@ Hasil akhir: seq 1–8 `node01` lengkap di fog dan cloud, termasuk satu pesan `a
 
 ## 5. Tindak lanjut terbuka
 
-- [ ] Isi **tautan rekaman** + **nama pelaku** di `edge/B5-log.md` bagian Hasil.
+- [x] Isi **nama pelaku** di `edge/B5-log.md` (Muhammad Hisyam Faturrahman) dan rekaman terminal uji ulang 5 menit (`edge/rekaman/`, 10 Des 2026). Sisa: tautan video layar bila diperlukan.
 - [ ] Tetapkan prefix publik final; pindah ke broker **ber-auth/TLS** sebelum memakai data nyata (T2-03).
 - [ ] Aktifkan bridge di stack tim (merge branch → `docker compose restart mosquitto`) dan ulangi uji `selftest/ping`.
 - [ ] Setelah merge: anggota lain jalankan ulang `db/seed_points.sql` dan hapus baris `node02` bila sempat dibuat (`DELETE FROM nodes WHERE node_id='node02'`, setelah `readings` node02 dihapus).
