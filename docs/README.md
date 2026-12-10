@@ -8,7 +8,7 @@ Isi yang diharapkan:
 - catatan uji restore backup
 - laporan akhir PDF (≤ 15 halaman di luar lampiran) dan slide showcase
 - `arsitektur-sistem.png` (+ sumber `arsitektur-sistem.svg`, bisa diedit sebagai teks): diagram arsitektur sesuai implementasi 9 Des 2026; ditinjau Peran 4 sebelum dipakai di Bab 4
-- `draf-peran4-B3-B4-SPOF.md`: **draf** Tabel B3 (power budget), B4 (availability), dan 8 SPOF + mitigasi, dihitung dari sistem yang berjalan; asumsi ditandai, ditinjau Peran 4
+- `draf-peran4-B3-B4-SPOF.md`: **draf** Tabel B3 (power budget), B4 (availability), 8 SPOF + mitigasi, RPO/RTO awal, dan jawaban 8 pertanyaan Lampiran D, dihitung dari sistem yang berjalan; asumsi ditandai, ditinjau Peran 4
 - `temuan-peran3.md`: log kelebihan, keterbatasan, dan keputusan desain dari Peran 3 (bahan Bab 2, 4, 5, 7)
 
 ## Bahan dari Peran 2 (edge)
