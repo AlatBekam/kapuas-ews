@@ -1,7 +1,21 @@
-# DRAF untuk Peran 4: Tabel B3, Tabel B4, dan SPOF
+# DRAF untuk Peran 4: Tabel B2, B3, B4, SPOF, RPO/RTO, Lampiran D
 
-> **Status: draf**, disusun 10 Des 2026 dari sistem yang sudah berjalan (Peran 1-3). Peran 4 meninjau, mengganti asumsi dengan nilai bersumber bila ada, lalu memindahkannya ke Bab 4 laporan.
+> **Status: draf siap tinjau** (revisi 10 Des 2026: B2 ditambahkan, arus B3 diganti nilai datasheet bersumber, dasar asumsi B4 ditulis; lihat "Catatan perbaikan" di akhir). Peran 4 meninjau lalu memindahkannya ke Bab 4 laporan.
 > Semua angka dihitung dengan rumus Lampiran B brief. Rumus B3 sudah dicek terhadap contoh brief (10.000 mAh, 80%, 100 mA, 0,5 mA, D 10% → 10,45 mA, 765,6 jam).
+
+---
+
+## B2. Ukuran buffer untuk putus jaringan 72 jam
+
+Rumus brief: **total (byte) = jumlah sensor × ukuran pesan × pesan per menit × 60 × lama putus (jam)**. Sumber angka: `edge/B2-buffer-size.md` (Peran 2, diukur dari buffer SQLite asli).
+
+| Sensor | Ukuran pesan (B) | Pesan per menit | Putus (jam) | Total |
+|---|---|---|---|---|
+| 1 (node01) | 200 (payload JSON alarm; telemetri 198) | 1 | 72 | 864.000 B ≈ **0,86 MB** |
+| 1 (node01), termasuk overhead SQLite | 276 (rata-rata terukur) | 1 | 72 | 1.192.320 B ≈ **1,19 MB** |
+| Terukur langsung (4.320 pesan di buffer SQLite) | | | | 1.191.936 B ≈ **1,14 MiB** |
+
+Hasil rumus dengan 276 B/pesan hampir sama dengan file SQLite terukur (selisih 384 B), jadi rumus brief valid untuk sistem ini. Batas buffer di node: `MAX_BUFFER = 5.000` pesan (±83 jam pada 1 pesan/menit), aturan buffer penuh membuang telemetri terlama dan tidak pernah membuang alarm.
 
 ---
 
@@ -9,31 +23,38 @@
 
 Rumus: **I rata-rata = I aktif × D + I tidur × (1 − D)**; **kapasitas efektif = kapasitas × derating**; **umur = kapasitas efektif ÷ I rata-rata**.
 
-### Asumsi (wajib ditinjau)
+### Nilai dan sumbernya
+
+Sumber datasheet: **Espressif, *ESP32 Series Datasheet* v5.3**, https://documentation.espressif.com/esp32_datasheet_en.pdf (diakses 10 Des 2026). Tabel 4-2 *Power Consumption by Power Modes* dan Tabel 5-4 *Current Consumption Depending on RF Modes* (diukur pada 3,3 V, 25 °C).
 
 | Besaran | Nilai | Dasar | Status |
 |---|---|---|---|
+| ESP32 Wi-Fi TX | **240 mA** | Tabel 5-4: *Transmit 802.11b, DSSS 1 Mbps, POUT = +19,5 dBm*, typ. 240 mA (802.11g 190 mA, 802.11n 180 mA, RX 95-100 mA) | **Datasheet** |
+| Sensor muka air ultrasonik saat mengukur | 20 mA | Datasheet sensor (mis. JSN-SR04T) tidak berhasil didapat | **Asumsi eksplisit** |
+| **I aktif** | **260 mA** | 240 + 20. Kasus terburuk: seluruh jendela aktif dihitung seperti TX daya maksimum (nyatanya sebagian waktu RX 95-100 mA), sehingga umur baterai tidak terlalu optimis | Datasheet + asumsi |
+| ESP32 Deep-sleep | **10 µA** | Tabel 4-2: *Deep-sleep, RTC timer + RTC memory*, 10 µA (halaman depan datasheet juga menyebut 10 µA) | **Datasheet** |
+| Arus diam papan (regulator low-Iq, sensor diputus dayanya) | 0,05 mA | Bergantung rancangan papan; papan pengembangan biasa bisa jauh lebih boros | **Asumsi eksplisit** |
+| **I tidur** | **0,06 mA** | 0,01 + 0,05 | Datasheet + asumsi |
 | Baterai | 6.600 mAh | 2 sel Li-ion 18650 3.300 mAh paralel | **Asumsi** perangkat |
 | Derating | 80% | Sama dengan contoh brief; menampung penuaan sel, suhu tropis, efisiensi regulator | **Asumsi** |
-| I aktif | 180 mA | ESP32 saat WiFi aktif (TX/RX) + sensor muka air ultrasonik saat mengukur | **Asumsi; Peran 4 perlu cek datasheet** ESP32 (Espressif) dan sensor yang dipilih, lalu tulis sumbernya |
-| I tidur | 0,15 mA | ESP32 deep sleep (orde puluhan µA) + arus diam regulator dan sensor | **Asumsi; cek datasheet** |
-| Waktu aktif per siklus | 3 detik | Bangun, ukur, sambung WiFi, kirim MQTT QoS 1, tunggu PUBACK | **Asumsi**; bisa diukur dari log node Peran 2 |
+| Waktu aktif per siklus | 3 detik | Bangun, ukur, sambung Wi-Fi, kirim MQTT QoS 1, tunggu PUBACK | **Asumsi**; bisa diukur dari log node Peran 2 |
 | Interval kirim | 1 menit | Kontrak Bersama (node Peran 2 mengirim 1 bacaan/menit) | Sesuai sistem |
 
 ### Tabel B3
 
 | Skenario | Kapasitas (mAh) | Derating | Efektif (mAh) | I aktif (mA) | I tidur (mA) | Duty (D) | I rata-rata (mA) | Umur |
 |---|---|---|---|---|---|---|---|---|
-| A. 1 bacaan/menit (kontrak) | 6.600 | 80% | 5.280 | 180 | 0,15 | 5% | 9,14 | 577,5 jam ≈ **24,1 hari** |
-| B. 1 bacaan/5 menit | 6.600 | 80% | 5.280 | 180 | 0,15 | 1% | 1,95 | 2.709,8 jam ≈ **112,9 hari** |
-| C. Tanpa duty cycle (selalu aktif) | 6.600 | 80% | 5.280 | 180 | 0,15 | 100% | 180 | 29,3 jam ≈ **1,2 hari** |
+| A. 1 bacaan/menit (kontrak) | 6.600 | 80% | 5.280 | 260 | 0,06 | 5% | 13,06 | 404,4 jam ≈ **16,8 hari** |
+| B. 1 bacaan/5 menit | 6.600 | 80% | 5.280 | 260 | 0,06 | 1% | 2,66 | 1.985,4 jam ≈ **82,7 hari** |
+| C. Tanpa duty cycle (selalu aktif) | 6.600 | 80% | 5.280 | 260 | 0,06 | 100% | 260 | 20,3 jam ≈ **0,8 hari** |
 
 ### Harga yang dibayar (wajib ditulis menurut brief)
 
-- **Skenario A → B** memperpanjang umur baterai ±4,7 kali, tetapi **deteksi kenaikan muka air bisa terlambat sampai 5 menit** dan data yang tersimpan per jam berkurang 5 kali.
-- **Skenario C** (seperti simulasi `node.py` yang tidak tidur) hanya bertahan ±1 hari saat PLN padam, jadi duty cycle wajib untuk node lapangan.
+- **Skenario A → B** memperpanjang umur baterai ±4,9 kali, tetapi **deteksi kenaikan muka air bisa terlambat sampai 5 menit** dan data yang tersimpan per jam berkurang 5 kali.
+- **Skenario C** (seperti simulasi `node.py` yang tidak tidur) hanya bertahan kurang dari 1 hari saat PLN padam, jadi duty cycle wajib untuk node lapangan.
+- Pada skenario A, **arus tidur hanya menyumbang ±0,4%** dari arus rata-rata; yang menentukan umur adalah lama jendela aktif Wi-Fi. Memendekkan waktu aktif (mis. 3 → 1,5 detik) hampir menggandakan umur.
 - Usulan kompromi: interval 5 menit saat **Normal**, dipercepat ke 1 menit saat ambang lokal **Waspada** terlampaui (alarm lokal tetap dievaluasi di setiap bangun). Ini rancangan, belum diimplementasikan di node Peran 2.
-- Jawaban checklist Lampiran D no. 2 ("Listrik PLN padam: berapa jam node bertahan?"): **±577 jam (24 hari) pada skenario A**, dengan asumsi di atas.
+- Jawaban checklist Lampiran D no. 2 ("Listrik PLN padam: berapa jam node bertahan?"): **±404 jam (±17 hari) pada skenario A**, dengan nilai di atas.
 
 ---
 
@@ -43,13 +64,15 @@ Rumus: **serial A = A1 × A2 × …**; **paralel A = 1 − (1 − A1)(1 − A2)�
 
 ### Asumsi availability komponen (wajib ditinjau)
 
-| Komponen | Availability | Dasar |
-|---|---|---|
-| Node sensor (ESP32 + sensor + baterai) | 99,0% | **Asumsi** perangkat lapangan sederhana |
-| Link node → fog (WiFi/seluler) | 98,0% | **Asumsi** link tunggal di daerah hulu |
-| Laptop fog (Mosquitto + subscriber + db-fog) | 99,0% | **Asumsi** satu mesin, tanpa UPS |
-| Link fog → cloud (internet) | 98,0% | **Asumsi** |
-| Cloud (db-cloud + dashboard) | 99,5% | **Asumsi** |
+Tidak ada datasheet untuk availability komponen sistem ini, jadi nilainya **asumsi eksplisit** (diizinkan brief: "asumsi yang ditulis eksplisit"). Dasar tiap angka ditulis sebagai setara waktu mati per tahun supaya bisa dinilai masuk akal atau tidak.
+
+| Komponen | Availability | Setara mati per tahun | Dasar asumsi |
+|---|---|---|---|
+| Node sensor (ESP32 + sensor + baterai) | 99,0% | ±3,7 hari | Ganti baterai, perawatan, gangguan sensor di lapangan (B3 skenario A: baterai ±17 hari) |
+| Link node → fog (Wi-Fi/seluler) | 98,0% | ±7,3 hari | Link tunggal di daerah hulu; sinyal seluler dan listrik BTS sering terganggu saat cuaca buruk |
+| Laptop fog (Mosquitto + subscriber + db-fog) | 99,0% | ±3,7 hari | Satu mesin tanpa UPS: pemadaman PLN, pembaruan OS, restart |
+| Link fog → cloud (internet) | 98,0% | ±7,3 hari | Sama dengan link node → fog |
+| Cloud (db-cloud + dashboard) | 99,5% | ±1,8 hari | Server terkelola lebih stabil daripada perangkat lapangan, tetapi masih satu instans |
 
 ### Tabel B4
 
@@ -84,7 +107,7 @@ Kategori mengikuti brief (daya, link, broker, basis data, DNS atau akun, orang),
 | 7 | **Model prediksi hanya di Colab** (akun Google satu anggota; file model tidak di repo) | Akun | Prediksi tidak bisa diperbarui bila akun/notebook tidak tersedia | CSV prediksi terakhir tetap bisa dimuat (`load_to_db.py`) | Simpan model (`joblib`) dan notebook di repo/Drive kelompok; skrip prediksi lokal |
 | 8 | **Orang**: tiap bagian dipahami terutama oleh satu anggota | Orang | Gangguan saat demo/tanya jawab tidak bisa ditangani | README per peran, log temuan per peran, skrip satu perintah (`drill.sh`, `gladi_refresh.sh`) | Sesi saling menjelaskan 30 menit/peran (jadwal README) |
 
-Minimal 3 SPOF yang diminta brief: **1, 2, dan 3** paling kuat karena mitigasinya sudah diuji. SPOF 4-8 memperkaya pembahasan.
+Minimal 3 SPOF yang diminta brief: **1, 2, dan 3** paling kuat karena mitigasinya sudah diuji. SPOF 4-8 memperkaya pembahasan. **SPOF 1-6 juga ditandai bernomor di diagram** `docs/arsitektur-sistem.png` (lingkaran merah "S1"-"S6") beserta kotak ringkasan mitigasi.
 
 ---
 
@@ -109,7 +132,7 @@ Jawaban: ya / tidak / sebagian, dengan bukti. Rujukan diagram: `docs/arsitektur-
 | # | Pertanyaan | Jawaban | Bukti / penjelasan |
 |---|---|---|---|
 | 1 | Internet putus 72 jam: fungsi apa yang tetap hidup? | **Sebagian** | **Tetap hidup:** alarm lokal di node; node terus mengukur dan menyimpan ke buffer (±83 jam); broker, db-fog, db-cloud, dan dashboard di laptop posko tetap jalan untuk node yang tersambung lewat jaringan lokal (`edge/node.py`); dashboard menampilkan **data terakhir** dan menandai sumber basi. **Tidak hidup:** pembaruan Open-Meteo, BMKG, peta dasar OSM, prediksi baru (Colab), dan jalur demo Wokwi (lewat broker publik di internet). |
-| 2 | Listrik PLN padam: berapa jam node bertahan? | **Ya** (dengan asumsi) | ±577 jam ≈ **24 hari** pada 1 bacaan/menit dengan duty cycle; ±1,2 hari tanpa duty cycle (Tabel B3). Laptop posko hanya sebatas baterai laptop (belum dihitung; usulan UPS). |
+| 2 | Listrik PLN padam: berapa jam node bertahan? | **Ya** (dengan asumsi) | ±404 jam ≈ **17 hari** pada 1 bacaan/menit dengan duty cycle; ±0,8 hari tanpa duty cycle (Tabel B3, arus ESP32 dari datasheet v5.3). Laptop posko hanya sebatas baterai laptop (belum dihitung; usulan UPS). |
 | 3 | Di mana SPOF: daya, link, broker, DNS, akun cloud, orang? | **Ya** | 8 SPOF teridentifikasi beserta mitigasi (tabel SPOF): laptop tunggal, broker, link node→fog, broker publik HiveMQ, Open API, db-cloud, akun Colab (model), orang. |
 | 4 | Data apa boleh hilang, dan berapa lama (RPO awal)? | **Ya** | Alarm: 0 alarm hilang. Data node: 0 selama putus < 72 jam. Arsip: ≤ 24 jam (tabel RPO/RTO). |
 | 5 | Berapa lama layanan boleh mati (RTO awal)? | **Ya** | Alarm lokal ≤ 1 menit (terukur 8 detik); data ke pusat ≤ 5 menit setelah link pulih (terukur 65 detik); arsip ≤ 2 jam (restore DB terukur ±1,5 detik, 10 Des 2026). |
@@ -121,10 +144,29 @@ Jawaban: ya / tidak / sebagian, dengan bukti. Rujukan diagram: `docs/arsitektur-
 
 ## Yang masih perlu dikerjakan Peran 4
 
-- [ ] Ganti nilai **asumsi** B3 (I aktif, I tidur, waktu aktif) dengan nilai **datasheet bersumber**, atau pertahankan sebagai asumsi eksplisit.
-- [ ] Tinjau angka availability B4; boleh tetap asumsi asal tertulis.
+- [x] Arus ESP32 di B3 diganti nilai **datasheet bersumber** (v5.3). Sisa asumsi eksplisit: arus sensor, arus diam papan, baterai, derating, waktu aktif.
+- [x] Dasar tiap asumsi availability B4 ditulis (setara waktu mati per tahun).
+- [x] Tabel B2 dalam format brief (dari angka terukur Peran 2).
+- [x] SPOF ditandai di diagram arsitektur.
 - [x] Draf RPO/RTO awal untuk fungsi alarm dan fungsi arsip (di atas). Sepakati target; RTO arsip diukur saat uji restore.
 - [x] Draf jawaban checklist 8 pertanyaan Lampiran D (di atas). Perbarui no. 6 dan no. 8 setelah backup dan uji restore dilakukan.
 - [ ] Tabel B2 dari `edge/B2-buffer-size.md` (Peran 2).
 - [x] Uji restore tercatat (10 Des 2026, LULUS, `docs/log-backup-restore.md`).
 - [ ] Salinan 2 (offline) dan 3 (Drive) dari folder `backups/<waktu>/`, lalu centang di log.
+
+---
+
+## Catatan perbaikan
+
+| Tanggal | Bagian | Sebelum | Sesudah | Alasan |
+|---|---|---|---|---|
+| 10 Des 2026 | B2 | Tidak ada di draf (hanya di `edge/B2-buffer-size.md`) | Tabel format brief: 0,86 MB (payload) / 1,19 MB (dengan overhead), cocok dengan 1,14 MiB terukur | Lampiran C meminta tabel buffer terisi |
+| 10 Des 2026 | B3 I aktif | 180 mA, asumsi | **260 mA** = ESP32 TX 240 mA (datasheet v5.3 Tabel 5-4, kasus terburuk) + sensor 20 mA (asumsi) | Brief meminta nilai datasheet bersumber |
+| 10 Des 2026 | B3 I tidur | 0,15 mA, asumsi | **0,06 mA** = ESP32 Deep-sleep 10 µA (datasheet v5.3 Tabel 4-2) + papan 0,05 mA (asumsi) | Idem |
+| 10 Des 2026 | B3 umur skenario A | 577,5 jam (24,1 hari) | **404,4 jam (16,8 hari)** | Akibat I aktif lebih besar (kasus terburuk) |
+| 10 Des 2026 | B3 skenario B / C | 112,9 hari / 1,2 hari | **82,7 hari / 0,8 hari** | Idem |
+| 10 Des 2026 | Lampiran D no. 2 | ±577 jam | **±404 jam** | Mengikuti B3 |
+| 10 Des 2026 | B4 | Asumsi tanpa dasar | Asumsi + setara waktu mati per tahun + dasar | Brief: asumsi harus eksplisit |
+| 10 Des 2026 | Diagram | SPOF hanya di dokumen | SPOF 1-6 ditandai bernomor di `docs/arsitektur-sistem.png` + kotak mitigasi | Lampiran C: "Diagram arsitektur satu halaman, minimal tiga SPOF dan mitigasinya" |
+
+Belum bersumber dan tetap asumsi: arus sensor (datasheet JSN-SR04T tidak berhasil didapat dari web), arus diam papan, kapasitas baterai, derating, waktu aktif per siklus, dan semua nilai availability B4.

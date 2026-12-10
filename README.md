@@ -335,8 +335,8 @@ Jika ada bagian macet lebih dari 1 jam saat sprint, langsung kabari grup supaya 
 - [x] Minimal satu sumber data nyata dan minimal dua Open API nyata, lengkap dengan atribusi (Open-Meteo Flood + BMKG, ditampilkan di dashboard).
 - [x] Split kronologis dengan jeda; baseline; P/R/F1 pada minimal tiga ambang beserta alasan biaya. (Peran 1: split 80:20 jeda 3 hari, baseline persistensi, Tabel B1 di `data_model/outputs/`, cFP=1/cFN=10; rinci di `docs/temuan-peran1.md`)
 - [x] Tiga kueri PostGIS (`ST_DWithin`, `ST_Intersects`, `ST_Buffer`) berjalan dan menjawab keputusan.
-- [ ] Diagram arsitektur satu halaman, minimal tiga SPOF dan mitigasinya.
-- [ ] Tabel buffer, power budget, dan availability terisi, dengan asumsi dan sumber.
+- [x] Diagram arsitektur satu halaman, minimal tiga SPOF dan mitigasinya. (`docs/arsitektur-sistem.png`: edge/fog/cloud, buffer, sinkron, backup, failover, SPOF S1-S6 bernomor + kotak mitigasi; rinci di `docs/draf-peran4-B3-B4-SPOF.md`. Ditinjau Peran 4)
+- [x] Tabel buffer, power budget, dan availability terisi, dengan asumsi dan sumber. (B2 dari angka terukur Peran 2; B3 memakai ESP32 Series Datasheet v5.3, sisa asumsi ditulis eksplisit; B4 asumsi eksplisit + dasar. `docs/draf-peran4-B3-B4-SPOF.md`)
 - [x] Uji gangguan lima langkah terlog dan siap didemokan langsung. (Peran 2: `edge/B5-log.md`, 5/5 lulus, 190 baris fog = cloud, 0 duplikat; demo ulang `bash edge/drill.sh`. Tautan rekaman cadangan belum diisi)
 - [x] Uji restore backup dilakukan satu kali dan dicatat. (10 Des 2026, LULUS db-cloud + db-fog, `docs/log-backup-restore.md`; salinan 3-2-1 ke-2 dan ke-3 masih manual)
 - [ ] Uji 5 detik pada dua orang di luar kelompok dicatat.

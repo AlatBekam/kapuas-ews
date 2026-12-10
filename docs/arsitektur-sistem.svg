@@ -24,7 +24,7 @@
 
   <rect width="1600" height="1060" fill="#F7F6F2"/>
   <text x="20" y="36" font-size="24" font-weight="700">Arsitektur Kapuas EWS: Peringatan Dini Banjir DAS Kapuas (prototipe)</text>
-  <text x="20" y="58" class="layer-sub">Sesuai implementasi 9 Des 2026. Tepi putus-putus = SIMULASI. Sumber → ingestion → penyimpanan → API → presentasi.</text>
+  <text x="20" y="58" class="layer-sub">Sesuai implementasi 10 Des 2026. Tepi putus-putus = SIMULASI. Lingkaran merah S1-S6 = SPOF (lihat kotak kanan bawah). Sumber → ingestion → penyimpanan → API → presentasi.</text>
 
   <!-- ===================== EDGE ===================== -->
   <rect x="20" y="80" width="290" height="720" rx="8" fill="#EAF0F6" stroke="#1F5A85" stroke-width="1.5"/>
@@ -33,7 +33,7 @@
 
   <rect x="40" y="150" width="250" height="110" rx="6" class="box-sim"/>
   <text x="56" y="178" class="tb">Node sensor muka air</text>
-  <text x="56" y="200" class="t">node01, node02 (SIMULASI)</text>
+  <text x="56" y="200" class="t">node01 (SIMULASI)</text>
   <text x="56" y="222" class="ts">skrip Python / Wokwi, 1 bacaan/menit</text>
   <text x="56" y="242" class="ts">msg_id unik + waktu UTC</text>
 
@@ -165,7 +165,7 @@
   <text x="356" y="888" class="t">pg_dump db-cloud (semua data) + db-fog</text>
   <text x="356" y="912" class="t">1) laptop demo  2) flashdisk offline</text>
   <text x="356" y="936" class="t">3) salinan cloud (Drive kelompok)</text>
-  <text x="356" y="960" class="t">uji restore 1x dicatat (Peran 4)</text>
+  <text x="356" y="960" class="t">uji restore LULUS 10 Des 2026 (log)</text>
   <path d="M380,470 H360 V830" class="backup"/>
   <path d="M830,360 H806 V770 H700 V830" class="backup"/>
   <text x="712" y="762" class="ts">pg_dump</text>
@@ -179,4 +179,24 @@
   <text x="36" y="946" class="ts">dikirim ulang tanpa duplikat (msg_id)</text>
   <text x="36" y="970" class="ts">Cloud/API gagal: dashboard data terakhir</text>
   <text x="36" y="994" class="ts">Prototipe pembelajaran, bukan sistem resmi.</text>
+
+  <!-- ===================== SPOF (nomor sama dengan tabel SPOF di docs/draf-peran4-B3-B4-SPOF.md) ===================== -->
+  <g aria-label="SPOF S1"><circle cx="740" cy="100" r="14" fill="#B3261E" stroke="#FFFFFF" stroke-width="2"/><text x="740" y="105" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">S1</text></g>
+  <g aria-label="SPOF S1"><circle cx="1230" cy="100" r="14" fill="#B3261E" stroke="#FFFFFF" stroke-width="2"/><text x="1230" y="105" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">S1</text></g>
+  <g aria-label="SPOF S2"><circle cx="712" cy="152" r="14" fill="#B3261E" stroke="#FFFFFF" stroke-width="2"/><text x="712" y="157" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">S2</text></g>
+  <g aria-label="SPOF S3"><circle cx="335" cy="210" r="14" fill="#B3261E" stroke="#FFFFFF" stroke-width="2"/><text x="335" y="215" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">S3</text></g>
+  <g aria-label="SPOF S4"><circle cx="282" cy="152" r="14" fill="#B3261E" stroke="#FFFFFF" stroke-width="2"/><text x="282" y="157" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">S4</text></g>
+  <g aria-label="SPOF S5"><circle cx="1236" cy="846" r="14" fill="#B3261E" stroke="#FFFFFF" stroke-width="2"/><text x="1236" y="851" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">S5</text></g>
+  <g aria-label="SPOF S6"><circle cx="1196" cy="168" r="14" fill="#B3261E" stroke="#FFFFFF" stroke-width="2"/><text x="1196" y="173" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">S6</text></g>
+  <rect x="1280" y="830" width="300" height="200" rx="8" fill="#FFFFFF" stroke="#B3261E" stroke-width="2"/>
+  <text x="1296" y="856" font-size="16" font-weight="700" fill="#B3261E">SPOF dan mitigasi</text>
+  <text x="1296" y="878" font-size="12"><tspan font-weight="700">S1</tspan> 1 laptop (fog+cloud): backup 3-2-1,</text>
+  <text x="1318" y="893" font-size="12">gladi_refresh.sh di laptop lain (±6 mnt)</text>
+  <text x="1296" y="911" font-size="12"><tspan font-weight="700">S2</tspan> Broker: buffer node ±72 jam + QoS 1</text>
+  <text x="1296" y="929" font-size="12"><tspan font-weight="700">S3</tspan> Link node-fog: kirim ulang (B5 lulus)</text>
+  <text x="1296" y="947" font-size="12"><tspan font-weight="700">S4</tspan> HiveMQ publik: cadangan node.py lokal</text>
+  <text x="1296" y="965" font-size="12"><tspan font-weight="700">S5</tspan> Open API: cache DB + "data terakhir"</text>
+  <text x="1296" y="983" font-size="12"><tspan font-weight="700">S6</tspan> db-cloud: db-fog + sinkron ulang,</text>
+  <text x="1318" y="998" font-size="12">uji restore lulus 10 Des 2026</text>
+  <text x="1296" y="1018" font-size="11" fill="#4A5361">S7 model di Colab, S8 orang: di dokumen</text>
 </svg>
