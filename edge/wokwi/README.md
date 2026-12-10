@@ -26,7 +26,7 @@ Wokwi ESP32 --(WiFi virtual, internet)--> broker publik
 4. Start simulator. Firmware masuk `Wokwi-GUEST` (kanal 6); potensiometer mengatur muka air
    200–550 cm, tombol menyalakan/mematikan surge +60 cm. Alarm lokal dievaluasi tiap 200 ms:
    LED menyala mulai Waspada (≥400), buzzer berbunyi putus-putus mulai Siaga (≥450), lebih cepat saat Awas.
-   Pesan dikirim tiap 5 dtk (**demo dipercepat**, kontrak 1/menit) sebagai **`node02`**.
+   Pesan dikirim tiap 5 dtk (**demo dipercepat**, kontrak 1/menit) sebagai **`node01`** (node_id yang sama dengan `node.py`).
    Pembacaan baru dicatat setelah jam NTP sinkron (tanpa RTC, `ts_utc` sebelum itu salah).
 5. Bridge native sudah ada di `edge/mosquitto/mosquitto.conf`
    (`topic # in 1 kapuas/ <prefix>/`). Pastikan prefix di config **sama** dengan
@@ -41,8 +41,8 @@ Semua lewat env (relay) dan konstanta (firmware):
 - Broker lain (mis. HiveMQ Cloud, auth+TLS): ubah `MQTT_HOST`/`MQTT_PORT` di `sketch.ino`
   dan `PUBLIC_HOST`/`PUBLIC_PORT` di relay (HiveMQ butuh TLS 8883 + username/password).
 - Interval kirim: `PERIOD_MS` di `sketch.ino` (default demo 5000; kontrak 60000).
-- `node02` harus ada di tabel `nodes` kedua DB: jalankan ulang `db/seed_points.sql`.
-  node_id dipisah dari `node.py` (node01) agar `msg_id` tidak bentrok dan dibuang `ON CONFLICT`.
+- ESP dan `node.py` sama-sama `node01`; jangan jalankan bersamaan. seq ESP mulai dari 1 tiap run,
+  jadi kosongkan dulu `readings` node01 di kedua DB; `msg_id` yang sudah ada dibuang `ON CONFLICT`.
 
 ## Batasan (jujur)
 - **Simulasi**, bukan hardware asli. Yang "nyata": firmware, logika buffer/QoS, aliran MQTT —

@@ -22,9 +22,10 @@ static const char *WIFI_PASS = "";
 static const char *MQTT_HOST = "broker.hivemq.com";
 static const uint16_t MQTT_PORT = 1883;
 static const char *TOPIC_ROOT = "kapuas-demo-7f3a";  // <-- ganti agar unik
-// node02, bukan node01: seq ESP mulai dari 1 sehingga msg_id-nya akan bentrok dengan node.py
-// dan dibuang diam-diam oleh ON CONFLICT. node02 terdaftar di db/seed_points.sql.
-static const char *NODE_ID = "node02";
+// node01 = node yang sama dengan edge/node.py. seq ESP mulai dari 1 tiap run Wokwi, jadi
+// jangan jalankan node.py bersamaan dan kosongkan readings node01 sebelum demo; msg_id lama
+// yang sama akan dibuang diam-diam oleh ON CONFLICT.
+static const char *NODE_ID = "node01";
 
 static const int PIN_POT = 34;     // potensiometer = sensor muka air
 static const int PIN_BTN = 4;      // tombol = surge on/off (INPUT_PULLUP, aktif LOW)
