@@ -99,7 +99,8 @@ main { padding: 0 20px; }
 .panel__note { margin: 4px 0 8px; font-size: 14px; color: var(--ink-muted); }
 .map { height: 480px; border-radius: 4px; background: var(--paper); }
 
-.alerts__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+/* Tinggi daftar alert = tinggi peta, sisanya di-scroll, supaya panel tidak lebih tinggi dari peta. */
+.alerts__list { list-style: none; margin: 0; padding: 0 4px 0 0; display: grid; gap: 8px; align-content: start; max-height: 480px; overflow-y: auto; }
 .alert { display: grid; grid-template-columns: 28px 1fr; gap: 10px; padding: 8px 10px; border-radius: 4px; }
 .alert svg { width: 24px; height: 24px; }
 .alert__title { margin: 0; font-weight: 700; }
@@ -146,6 +147,7 @@ th { position: sticky; top: 0; background: var(--surface); color: var(--ink-mute
   .kpis { grid-template-columns: repeat(2, 1fr); }
   .status__value { font-size: 32px; }
   .map { height: 360px; }
+  .alerts__list { max-height: 360px; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
