@@ -58,7 +58,7 @@ ORDER BY <rumah sakit, klinik, dokter, kantor, sekolah>, jarak_m;
 
 **Hasil:** 35 fasilitas (1 rumah sakit, 1 puskesmas pembantu, 33 sekolah), dimulai dari RSUD Dr. Achmad Diponegoro (866 m). Operator dapat mengganti jarak: 500 m → 28 fasilitas, 2.000 m → 49.
 **Indeks:** `Index Scan using facilities_geog_idx` (indeks ekspresi `GIST ((geom::geography))`), `Index Cond: (geom::geography && _st_expand(z.geom::geography, 1000))`, 19,5 ms.
-**Alasan radius 1.000 m:** **[ISI, D-03]** (usulan: jarak yang masih dapat ditempuh berjalan kaki saat evakuasi).
+**Alasan radius 1.000 m (D-03):** setara sekitar 12 menit berjalan kaki pada 5 km/jam, jarak yang masih wajar ditempuh saat evakuasi.
 
 ### Kueri 3: `ST_Buffer`, zona waspada
 
@@ -75,7 +75,7 @@ ORDER BY jarak_m;
 
 **Hasil:** 13 desa; terdekat Putussibau Kota (titik pantau di dalam desa), Kedamin Hilir (9 m), Tanjung Jati (97 m). Kueri ini memakai **data nyata seluruhnya** (titik sungai dan batas desa BIG).
 **Indeks:** `Index Scan using villages_geom_idx`, 13,3 ms.
-**Alasan radius 5 km:** **[ISI, D-11]** (usulan: mencakup kota Putussibau dan desa hilir terdekat).
+**Alasan radius 5 km (D-11):** mencakup kota Putussibau dan desa-desa terdekat di sekitar sungai yang perlu menerima peringatan lebih dulu.
 
 ---
 

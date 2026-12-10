@@ -80,14 +80,14 @@ Terakhir diperbarui: 9 Desember 2026 (integrasi Peran 2 + 3).
 |---|---|---|---|---|
 | D-01 | Dashboard memakai Leaflet + API kecil Python, bukan Grafana. | Poligon genangan dan batas desa dari DB bisa langsung digambar (`ST_AsGeoJSON`); tata letak dan aksesibilitas (kontras, label selain warna) bisa dikontrol penuh. | 5 | Selesai |
 | D-02 | Urutan fasilitas prioritas: rumah sakit → klinik → dokter → kantor pemerintahan → sekolah, lalu jarak terdekat. | Pasien sulit dipindah; kantor jadi posko; sekolah calon lokasi pengungsian. | 5 | Selesai |
-| D-03 | Radius fasilitas dekat genangan 1.000 m. | **Alasan belum ditulis** (usulan: jarak tempuh jalan kaki saat evakuasi). | 5 | Terbuka: Peran 3 tulis alasan |
+| D-03 | Radius fasilitas dekat genangan 1.000 m. | Setara sekitar 12 menit berjalan kaki pada 5 km/jam (1 km ÷ 5 km/jam), jarak yang masih wajar ditempuh saat evakuasi. Pembanding: 500 m → 28 fasilitas, 2.000 m → 49 fasilitas. | 5 | Selesai 10 Des 2026: disetujui Peran 3, tertulis di Bab 5.3 laporan |
 | D-04 | Lebar zona genangan SIMULASI 500 m dari garis sungai, radius 10 km dari Putussibau. | Asumsi untuk prototipe karena tidak ada data observasi; dinyatakan eksplisit. | 2, 5 | Selesai (lihat T-02) |
 | D-05 | Ingest menulis ke db-cloud; dashboard membaca db-cloud. | Sesuai pemetaan brief: "Cloud = PostGIS kedua dan dashboard". | 4 | Selesai |
 | D-06 | Waktu disimpan UTC (`timestamptz`), ditampilkan WIB. | Ketentuan brief R4; menghindari salah tafsir zona waktu antarsumber. | 5 | Selesai |
 | D-07 | Gaya visual tenang, latar terang, kontras tinggi (bukan tema gelap "ruang kendali"). Dial ENERGY 1 / RHYTHM 2 / MOTION 1. | Proyektor kelas memudarkan latar gelap; brief menilai keterbacaan dalam 5 detik. Detail di `dashboard/DESIGN.md`. | 5 | Selesai |
 | D-08 | Motif "tepi putus-putus = SIMULASI" dipakai konsisten (label, KPI, zona di peta, node). | Penguji membedakan data nyata dan simulasi tanpa membaca legenda; aturan label SIMULASI brief terpenuhi secara visual dan teks. | 5 | Selesai |
 | D-09 | API memakai `http.server` bawaan Python, tanpa framework. | Tidak menambah dependensi ke `requirements.txt` milik bersama; tiga endpoint baca-saja cukup. | 4 | Selesai |
-| D-11 | Zona waspada `ST_Buffer` 5 km dari titik pantau Putussibau. | **Alasan belum ditulis** (usulan: mencakup kota Putussibau dan desa hilir terdekat yang perlu peringatan dini lebih dulu; 13 desa). | 5 | Terbuka: Peran 3 tulis alasan |
+| D-11 | Zona waspada `ST_Buffer` 5 km dari titik pantau Putussibau. | Mencakup kota Putussibau dan desa-desa terdekat di sekitar sungai yang perlu menerima peringatan lebih dulu (13 desa). | 5 | Selesai 10 Des 2026: disetujui Peran 3, tertulis di Bab 5.3 laporan |
 | D-12 | Ambang debit disimpan sebagai konstanta `DISCHARGE_THRESHOLD_M3S` di `dashboard/server.py` lalu dikirim lewat `/api/overview`, bukan ditulis di HTML/JS. | Skema DB (Kontrak Bersama) belum punya kolom ambang debit; satu sumber nilai di server. Bila Peran 1 mengubah ambang, cukup ganti satu baris (ada komentar `ponytail:`). | 5 | Selesai |
 | D-13 | Model Peran 1 **tidak disebar ke desa**; hujan BMKG ditampilkan per desa sebagai data apa adanya, bukan "risiko banjir desa". | Model memprediksi satu titik sungai (sel GloFAS Putussibau); menurunkannya menjadi risiko per desa butuh model spasial (DEM, riwayat banjir desa) yang tidak kita punya. Indeks risiko indikatif (opsi B) ditunda dan harus berlabel "indikatif" bila dibuat. | 3, 5 | Selesai |
 | D-10 | Font sistem (Segoe UI), tanpa Google Fonts. | Dashboard harus tetap tampil saat internet putus (uji gangguan R5). | 5 | Selesai |
@@ -151,8 +151,8 @@ venv/bin/python db/ingest/bmkg_forecast.py      # ~5 menit untuk 282 desa
 
 - [x] Batas desa Kapuas Hulu dari BIG, impor ke `villages`, BMKG untuk 282 desa (T-07).
 - [x] Kueri `ST_Intersects` dan `ST_Buffer` + `EXPLAIN` ketiga kueri (T-12).
-- [ ] Tulis alasan zona waspada 5 km (D-11).
-- [ ] Tulis alasan radius 1.000 m (D-03).
+- [x] Tulis alasan zona waspada 5 km (D-11). Selesai 10 Des 2026.
+- [x] Tulis alasan radius 1.000 m (D-03). Selesai 10 Des 2026.
 - [ ] Konfirmasi arti field `tp` BMKG (T-06).
 - [ ] Opsional: ganti zona SIMULASI dengan digitasi citra banjir nyata (T-02).
 - [ ] Uji 5 detik dashboard pada 2 orang di luar kelompok (6 pertanyaan review UI, Lampiran D brief), catat hasilnya.
