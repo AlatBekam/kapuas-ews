@@ -44,7 +44,8 @@ SELECT json_build_object(
                     FROM predictions ORDER BY point_id, model_name, issued_day DESC) p),
   'discharge', (SELECT coalesce(json_agg(json_build_object(
                   'day', day, 'q', discharge_m3s, 'forecast', is_forecast) ORDER BY day), '[]')
-                FROM discharge_daily WHERE point_id = 'kapuas_putussibau')
+                FROM discharge_daily WHERE point_id = 'kapuas_putussibau'
+                  AND day >= current_date - 30)   -- tabel juga berisi historis 1997+ dari Peran 1; dashboard cukup 30 hari + prakiraan
 )
 """
 

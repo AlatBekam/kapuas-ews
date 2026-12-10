@@ -200,7 +200,7 @@ Di tanya jawab, **setiap anggota harus bisa menjelaskan kode dan angka di bagian
 
 **Tujuan:** dashboard Command Center yang membaca dari DB sendiri, menjawab keputusan dalam 5 detik, dan tidak menampilkan peta kosong saat sumber gagal.
 
-**Status (9 Des 2026):** bagian teknis selesai; **integrasi dengan Peran 2 berhasil** (data node tampil di dashboard, status dan alert berjenjang berjalan). Sisa: integrasi `predictions` Peran 1, uji 5 detik, Bab 5. Log temuan: [`docs/temuan-peran3.md`](docs/temuan-peran3.md).
+**Status (10 Des 2026):** bagian teknis selesai; **integrasi Peran 1, 2, dan 3 berhasil**: data node (Peran 2) dan prediksi model (Peran 1) tampil di dashboard, status dan alert berjenjang berjalan. Sisa: uji 5 detik, tangkapan layar dan Bab 5. Log temuan: [`docs/temuan-peran3.md`](docs/temuan-peran3.md).
 
 - [x] `db/schema.sql` sudah tersedia (Kontrak Bersama). Isi `river_points` dan `nodes` dulu lewat `db/seed_points.sql`.
 - [x] Impor data spasial: batas desa (282 desa, layanan publik BIG), poligon genangan (**SIMULASI**: buffer 500 m garis Sungai Kapuas OSM, karena tidak ada data genangan nyata), fasilitas OSM (86), titik sungai.
@@ -210,7 +210,7 @@ Di tanya jawab, **setiap anggota harus bisa menjelaskan kode dan angka di bagian
   - `ST_DWithin` (geography, meter): fasilitas dalam X m dari genangan → fasilitas disiapkan/dievakuasi.
   - `ST_Buffer`: zona waspada X km dari sungai/titik pantau → desa di dalamnya.
   - Tunjukkan indeks dipakai dengan `EXPLAIN`.
-- [x] Dashboard: status & kesegaran data di atas, 4–6 KPI, peta ≥ separuh layar, alert urut prioritas, detail di bawah. Luaran model tampil di peta/KPI (`readings` Peran 2 sudah tampil sejak 9 Des 2026; menunggu `predictions` Peran 1).
+- [x] Dashboard: status & kesegaran data di atas, 4–6 KPI, peta ≥ separuh layar, alert urut prioritas, detail di bawah. Luaran model tampil di peta/KPI (`readings` Peran 2 tampil sejak 9 Des 2026; `predictions` Peran 1 dimuat 10 Des 2026 lewat `data_model/load_to_db.py`).
 - [x] Aksesibilitas & kejujuran: kontras ≥ 4,5:1, status tidak hanya lewat warna (ikon/label), alert 3 tingkat teragregasi, banner **"data terakhir"** saat sumber gagal, label SIMULASI, catatan "prototipe pembelajaran", atribusi BMKG / Open-Meteo / OSM / BIG.
 - [ ] Uji 5 detik pada 2 orang di luar kelompok (6 pertanyaan review UI, Lampiran D brief), catat hasilnya.
 
@@ -308,7 +308,7 @@ Definisi lengkap ada di [`db/schema.sql`](db/schema.sql). Ringkasnya:
 | 09–13 | Unduh data, target, fitur, split | Node + buffer SQLite + alarm lokal + publish | Impor spasial + 3 kueri + `EXPLAIN` | R1, draf diagram, B3, B4 |
 | **13.00** | **Integrasi 1:** `readings` masuk DB (Peran 2 + 3). ✅ Tercapai 9 Des 2026 | | | |
 | 14–17 | Baseline + model, Tabel B1, tulis `predictions` | Antrean prioritas, ACK, backoff, sinkron, skrip verifikasi | Ingest 2 API + dashboard | B2, SPOF, RPO/RTO, backup + uji restore |
-| **17.00** | **Integrasi 2:** prediksi tampil di dashboard + uji gangguan pertama | | | |
+| **17.00** | **Integrasi 2:** prediksi tampil di dashboard + uji gangguan pertama. ✅ Prediksi tampil 10 Des 2026; uji gangguan lulus (B5 Peran 2) | | | |
 | 18–21 | Perbaikan, uji 5 detik, gladi R5, log B5, rekaman cadangan | | | |
 | Hari berikutnya | Tulis bab masing-masing → serahkan ke Peran 4 → sesi saling menjelaskan (30 menit/peran) | | | |
 
@@ -330,7 +330,7 @@ Jika ada bagian macet lebih dari 1 jam saat sprint, langsung kabari grup supaya 
 
 ## 10. Daftar periksa pengumpulan (Lampiran C)
 
-- [x] Prototipe berjalan dari data sampai dashboard; bagian simulasi berlabel "SIMULASI". (node SIMULASI → MQTT → db-fog → db-cloud → dashboard, 9 Des 2026; prediksi Peran 1 menyusul)
+- [x] Prototipe berjalan dari data sampai dashboard; bagian simulasi berlabel "SIMULASI". (node SIMULASI → MQTT → db-fog → db-cloud → dashboard, 9 Des 2026; prediksi Peran 1 tampil 10 Des 2026)
 - [x] Minimal satu sumber data nyata dan minimal dua Open API nyata, lengkap dengan atribusi (Open-Meteo Flood + BMKG, ditampilkan di dashboard).
 - [ ] Split kronologis dengan jeda; baseline; P/R/F1 pada minimal tiga ambang beserta alasan biaya.
 - [x] Tiga kueri PostGIS (`ST_DWithin`, `ST_Intersects`, `ST_Buffer`) berjalan dan menjawab keputusan.
