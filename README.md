@@ -57,6 +57,8 @@ Titik sungai dan node dimasukkan ke DB lewat [`db/seed_points.sql`](db/seed_poin
    bergantung cloud        Open API (Open-Meteo Flood, BMKG) ──▶ ingest ──▶ DB ──▶ dashboard
 ```
 
+Opsional (bentuk fisik): node ESP32 di Wokwi → broker publik `broker.hivemq.com` → **bridge inbound** ke Mosquitto fog → subscriber yang sama. Lihat [`edge/wokwi/README.md`](edge/wokwi/README.md).
+
 Diagram resmi satu halaman (edge/fog/cloud, buffer, sinkron, backup, failover) dibuat Peran 4 di `docs/`.
 
 ---
@@ -176,17 +178,20 @@ Di tanya jawab, **setiap anggota harus bisa menjelaskan kode dan angka di bagian
 
 **Tujuan:** node simulasi yang tetap bekerja saat jaringan putus, lalu mengirim ulang tanpa data hilang dan tanpa duplikat. Bagian yang paling menentukan nilai.
 
-- [ ] Skrip node muka air (**SIMULASI**): 1 pembacaan/menit, `msg_id` unik, waktu UTC, format sesuai [Kontrak Bersama](#6-kontrak-bersama). Interval boleh dipercepat saat demo asal dicatat.
-- [ ] **Buffer persisten SQLite** di node (bukan list di memori).
-- [ ] Evaluasi ambang lokal → **alarm lokal** yang tetap jalan walau broker dan cloud mati.
-- [ ] Antrean keluar berprioritas: **alarm → data terbaru → riwayat**.
-- [ ] Kirim MQTT **QoS 1** dengan exponential backoff. **Hapus dari buffer hanya setelah ACK** (`on_publish`). Publish dari buffer hanya saat terhubung, supaya antrean memori paho tidak mengacaukan urutan prioritas.
-- [ ] Aturan buffer penuh: buang telemetri terlama dulu, **jangan pernah buang alarm yang belum terkirim**.
-- [ ] Subscriber fog → `db-fog` secara idempoten: `INSERT ... ON CONFLICT (msg_id) DO NOTHING`.
-- [ ] Sinkron `db-fog` → `db-cloud`, juga idempoten.
-- [ ] Skrip uji: "tombol putus" dan skrip verifikasi (jumlah baris node vs fog vs cloud, cek `msg_id` ganda).
-- [ ] Pimpin gladi uji gangguan 5 langkah, isi log B5, buat rekaman layar cadangan 3–5 menit.
-- [ ] Opsional nilai lebih: matikan proses node lalu nyalakan lagi, tunjukkan isi buffer tetap ada.
+**Status (10 Des 2026):** inti offline-first selesai dan lulus gladi B5 (6 Des). Nilai lebih: node fisik ESP32 di Wokwi (sebagai `node01`) terbukti e2e sampai dashboard lewat bridge `broker.hivemq.com` (10 Des). Sisa: tautan rekaman B5. Log temuan: [`docs/temuan-peran2.md`](docs/temuan-peran2.md).
+
+- [x] Skrip node muka air (**SIMULASI**): 1 pembacaan/menit, `msg_id` unik, waktu UTC, format sesuai [Kontrak Bersama](#6-kontrak-bersama). Interval boleh dipercepat saat demo asal dicatat.
+- [x] **Buffer persisten SQLite** di node (bukan list di memori).
+- [x] Evaluasi ambang lokal → **alarm lokal** yang tetap jalan walau broker dan cloud mati.
+- [x] Antrean keluar berprioritas: **alarm → data terbaru → riwayat**.
+- [x] Kirim MQTT **QoS 1** dengan exponential backoff. **Hapus dari buffer hanya setelah ACK** (`on_publish`). Publish dari buffer hanya saat terhubung, supaya antrean memori paho tidak mengacaukan urutan prioritas.
+- [x] Aturan buffer penuh: buang telemetri terlama dulu, **jangan pernah buang alarm yang belum terkirim**.
+- [x] Subscriber fog → `db-fog` secara idempoten: `INSERT ... ON CONFLICT (msg_id) DO NOTHING`.
+- [x] Sinkron `db-fog` → `db-cloud`, juga idempoten.
+- [x] Skrip uji: "tombol putus" dan skrip verifikasi (jumlah baris node vs fog vs cloud, cek `msg_id` ganda).
+- [ ] Pimpin gladi uji gangguan 5 langkah, isi log B5, buat rekaman layar cadangan 3–5 menit. (Gladi + log B5 selesai; tautan rekaman belum diisi.)
+- [x] Opsional nilai lebih: node fisik ESP32 di Wokwi (`edge/wokwi/`) dengan kontrak yang sama, lewat bridge broker publik → Mosquitto lokal.
+- [x] Opsional nilai lebih: matikan proses node lalu nyalakan lagi, tunjukkan isi buffer tetap ada.
 
 **Output:** `edge/`, konfigurasi Mosquitto, log B5, rekaman cadangan, uraian alur offline-first untuk Bab 4.
 **Dibutuhkan oleh:** Peran 3 (data di `readings`), Peran 4 (ukuran pesan nyata dalam byte untuk Tabel B2).

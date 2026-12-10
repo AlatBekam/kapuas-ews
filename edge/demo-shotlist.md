@@ -8,6 +8,7 @@ Tujuan: satu rekaman layar 3–5 menit yang membuktikan **node tetap mencatat sa
 3. Terminal: font ≥ 16pt, tinggi jendela lega. Siapkan jendela kedua berisi browser `http://localhost:8080` (dashboard Peran 3).
 4. Rekaman: Windows **Xbox Game Bar** (`Win+Alt+R`, rekam jendela terminal) atau **OBS**. 1080p, mikrofon aktif.
 5. Uji sekali tanpa rekam: `bash edge/drill.sh` (lihat alurnya). Lalu `bash edge/drill.sh --reset`.
+6. **Hentikan simulasi Wokwi** selama merekam: ESP Wokwi juga mengirim sebagai `node01`, jadi datanya akan bercampur dengan gladi.
 
 > Jika menjalankan dari worktree tanpa `.env`/`venv`, arahkan ke checkout utama:
 > ```bash

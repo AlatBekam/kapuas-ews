@@ -29,8 +29,17 @@ Tanpa `.env` lokal (mis. di worktree): set `KAPUAS_ENV=/path/ke/.env` dan `KAPUA
 - `sync.py` — `db-fog` → `db-cloud` (idempoten, `received_utc` dipertahankan)
 - `verify.py` — jumlah baris node vs fog vs cloud, cek `msg_id` ganda
 - `db.py` — koneksi DB edge (fog/cloud)
-- `mosquitto/mosquitto.conf` — konfigurasi broker (dipakai docker-compose)
 - `cut.sh` — "tombol putus" broker
+- `drill.sh` — gladi uji gangguan 5 langkah otomatis (reproducible, `--reset`)
+- `test_node.py` — 6 unit test (tanpa broker/DB)
 - `B5-log.md` — log uji gangguan 5 langkah (diserahkan juga ke `docs/`)
+- `B2-buffer-size.md` — ukuran buffer 72 jam (bahan Tabel B2 Peran 4)
+- `bab4-offline-first.md` — draf uraian alur offline-first untuk Bab 4
+- `bab6-edge.md` — draf Bab 6 (Edge & Komunikasi) dari bahan temuan
+- `mosquitto/mosquitto.conf` — konfigurasi broker + **bridge inbound** ke `broker.hivemq.com`
+- `wokwi/` — node fisik ESP32 (Wokwi) + diagram + README; kirim sebagai `node01` (jangan bersamaan dengan `node.py`), pemecahan masalah di `wokwi/README.md`
+- `relay.py` — alternatif bridge publik→lokal sebagai proses (`--selftest`)
+
+Log temuan lengkap: [`docs/temuan-peran2.md`](../docs/temuan-peran2.md).
 
 Ambang lokal (SIMULASI): Waspada ≥ 400 cm, Siaga ≥ 450 cm, Awas ≥ 500 cm. Buffer default 5000 pesan (~72 jam).

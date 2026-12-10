@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Relay Opsi B: broker publik -> mosquitto lokal.
 
-Berlangganan <PREFIX>/# di broker publik (mis. test.mosquitto.org), lalu
+Berlangganan <PREFIX>/# di broker publik (mis. broker.hivemq.com), lalu
 meneruskan pesan ke <kapuas/#> di mosquitto lokal. Kontrak pesan tidak diubah;
 hanya awalan topik yang dibuang sehingga subscriber.py/sync.py/dashboard tetap.
 
@@ -15,7 +15,7 @@ import sys
 import threading
 
 PREFIX = os.environ.get("PREFIX", "kapuas-demo-7f3a")
-PUBLIC_HOST = os.environ.get("PUBLIC_HOST", "test.mosquitto.org")
+PUBLIC_HOST = os.environ.get("PUBLIC_HOST", "broker.hivemq.com")
 PUBLIC_PORT = int(os.environ.get("PUBLIC_PORT", "1883"))
 LOCAL_HOST = os.environ.get("LOCAL_HOST", "127.0.0.1")
 LOCAL_PORT = int(os.environ.get("LOCAL_PORT", "1883"))
