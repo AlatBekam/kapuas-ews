@@ -11,6 +11,7 @@ Isi yang diharapkan:
 - `draf-peran4-B3-B4-SPOF.md`: **draf siap tinjau** Tabel B2 (buffer), B3 (power budget, arus ESP32 dari datasheet v5.3), B4 (availability), 8 SPOF + mitigasi, RPO/RTO awal, jawaban 8 pertanyaan Lampiran D, dan catatan perbaikan, dihitung dari sistem yang berjalan; asumsi ditandai, ditinjau Peran 4
 - `log-backup-restore.md`: log otomatis backup (pg_dump db-cloud + db-fog) dan uji restore dari `db/backup_restore.sh`
 - `uji-5-detik.md`: formulir uji 5 detik (6 pertanyaan review UI) untuk 2 responden luar kelompok
+- `draf-B6-kontribusi.md`: **draf** Tabel B6 dari riwayat Git (bukti per peran; nama, NIM, % diisi kelompok) + catatan penggunaan alat bantu AI untuk laporan
 - `temuan-peran3.md`: log kelebihan, keterbatasan, dan keputusan desain dari Peran 3 (bahan Bab 2, 4, 5, 7)
 
 ## Bahan dari Peran 2 (edge)
