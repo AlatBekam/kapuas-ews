@@ -139,10 +139,13 @@ function renderKPIs(ov, priority) {
   const qStale = !madeAt || Date.now() - Date.parse(madeAt) > STALE_MS.open_meteo_flood;
   const madeNote = madeAt ? `prakiraan GloFAS diambil ${wib(madeAt)}${qStale ? ", perlu diperbarui" : ""}` : "waktu ambil tidak diketahui";
 
+  const thr = ov.discharge_threshold_m3s;
+  const vsThr = (q) => !thr ? "" : q > thr ? `Di atas ambang p90 (${fmtNum.format(thr)}). ` : `${fmtNum.format((q / thr) * 100)}% dari ambang p90. `;
+
   const today = ov.discharge.find((d) => d.day === todayUTC);
   if (today) {
     setKPI("kpi-q-today", `${fmtNum.format(today.q)} m³/s`,
-      today.forecast ? `Model, bukan pengukuran: ${madeNote}` : "Keluaran model GloFAS, bukan pengukuran", today.forecast && qStale);
+      vsThr(today.q) + (today.forecast ? `Model, bukan pengukuran: ${madeNote}` : "Keluaran model GloFAS, bukan pengukuran"), today.forecast && qStale);
   } else {
     setKPI("kpi-q-today", "-", "Belum ada debit hari ini. Jalankan worker Open-Meteo.", true);
   }
@@ -150,7 +153,7 @@ function renderKPIs(ov, priority) {
   const next3 = ov.discharge.filter((d) => d.day > todayUTC).slice(0, 3);
   if (next3.length) {
     const max = next3.reduce((a, b) => (b.q > a.q ? b : a));
-    setKPI("kpi-q-max3", `${fmtNum.format(max.q)} m³/s`, `Puncak ${fmtDay.format(new Date(max.day))}; ${madeNote}`, qStale);
+    setKPI("kpi-q-max3", `${fmtNum.format(max.q)} m³/s`, `${vsThr(max.q)}Puncak ${fmtDay.format(new Date(max.day))}; ${madeNote}`, qStale);
   } else {
     setKPI("kpi-q-max3", "-", "Belum ada prakiraan 3 hari. Jalankan worker Open-Meteo.", true);
   }
@@ -300,15 +303,18 @@ function renderPriority(rows) {
 }
 
 // ---------- grafik debit (SVG sederhana, tanpa pustaka) ----------
-function renderChart(series) {
+function renderChart(series, thr) {
   const box = $("chart");
   const pts = series.filter((d) => d.q !== null);
+  $("chart-note").textContent = thr
+    ? `Garis jingga: ambang debit ${fmtDec.format(thr)} m³/s (persentil ke-90 data latih, Peran 1). Ambang statistik untuk model, bukan ambang siaga resmi.`
+    : "Ambang debit belum tersedia.";
   if (pts.length < 2) {
     box.innerHTML = '<p class="empty">Belum ada data debit. Jalankan worker Open-Meteo untuk mengisi grafik.</p>';
     return;
   }
   const W = 640, H = 230, L = 52, R = 12, T = 14, B = 30;
-  const max = Math.max(...pts.map((d) => d.q)) * 1.1;
+  const max = Math.max(...pts.map((d) => d.q), thr || 0) * 1.1;   // garis ambang selalu masuk area grafik
   const x = (i) => L + (i * (W - L - R)) / (pts.length - 1);
   const y = (q) => T + (1 - q / max) * (H - T - B);
   const firstFc = pts.findIndex((d) => d.forecast);
@@ -321,8 +327,14 @@ function renderChart(series) {
       `<text x="${x(firstFc) + 6}" y="${T + 14}" font-size="12" fill="#1C2430">Prakiraan</text>`
     : "";
   const label = (i, anchor) => `<text x="${x(i)}" y="${H - 8}" text-anchor="${anchor}" font-size="12" fill="#4A5361">${fmtDay.format(new Date(pts[i].day))}</text>`;
-  const summary = `Debit ${fmtDay.format(new Date(pts[0].day))} sampai ${fmtDay.format(new Date(pts.at(-1).day))}, antara ${fmtNum.format(Math.min(...pts.map((d) => d.q)))} dan ${fmtNum.format(Math.max(...pts.map((d) => d.q)))} meter kubik per detik.`;
-  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${summary}">${band}${ticks}` +
+  const thrLine = thr
+    ? `<line x1="${L}" x2="${W - R}" y1="${y(thr)}" y2="${y(thr)}" stroke="#8A3A00" stroke-width="2"/>` +
+      `<text x="${L + 6}" y="${y(thr) - 6}" font-size="12" font-weight="600" fill="#8A3A00">Ambang p90 ${fmtNum.format(thr)}</text>`
+    : "";
+  const above = thr ? pts.filter((d) => d.q > thr).length : 0;
+  const summary = `Debit ${fmtDay.format(new Date(pts[0].day))} sampai ${fmtDay.format(new Date(pts.at(-1).day))}, antara ${fmtNum.format(Math.min(...pts.map((d) => d.q)))} dan ${fmtNum.format(Math.max(...pts.map((d) => d.q)))} meter kubik per detik.` +
+    (thr ? ` Ambang ${fmtNum.format(thr)}; ${above} hari di atas ambang.` : "");
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${summary}">${band}${ticks}${thrLine}` +
     `<path d="${line}" fill="none" stroke="#1F5A85" stroke-width="2.5"/>` +
     `${label(0, "start")}${firstFc > 0 ? label(firstFc, "middle") : ""}${label(pts.length - 1, "end")}</svg>`;
 }
@@ -457,7 +469,7 @@ async function refresh() {
   renderAlerts(state.overview, state.priority);
   renderPriority(state.priority || []);
   renderVillages(state.villages);
-  renderChart(state.overview.discharge);
+  renderChart(state.overview.discharge, state.overview.discharge_threshold_m3s);
   highlightPriority();
   addVillageLayers(state.villages);
 }

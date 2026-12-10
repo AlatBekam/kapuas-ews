@@ -26,6 +26,9 @@ HOST = "127.0.0.1"   # hanya bisa diakses dari laptop ini
 PORT = int(os.environ.get("DASHBOARD_PORT", "8080"))   # 8000 sering dipakai svchost di Windows
 RADIUS = ("radius", 1000, 100, 5000)     # (nama, default, min, maks) jarak fasilitas ke genangan, meter
 ZONE = ("zone", 5000, 1000, 20000)        # radius zona waspada dari titik pantau, meter
+# Ambang debit persentil ke-90 data latih GloFAS 1997-2026 (Peran 1, docs/temuan-peran1.md); statistik, bukan ambang resmi.
+# ponytail: konstanta di sini karena skema belum punya kolom ambang debit; pindah ke DB bila Peran 1 mengubah ambang.
+DISCHARGE_THRESHOLD_M3S = 1098.01
 
 OVERVIEW_SQL = """
 SELECT json_build_object(
@@ -146,7 +149,7 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         url = urlparse(self.path)
         routes = {
-            "/api/overview": lambda: query_json(OVERVIEW_SQL),
+            "/api/overview": lambda: {**query_json(OVERVIEW_SQL), "discharge_threshold_m3s": DISCHARGE_THRESHOLD_M3S},
             "/api/map": lambda: query_json(MAP_SQL),
             "/api/priority": lambda: query_json(PRIORITY_SQL, {"radius": int_param(url.query, RADIUS)}),
             "/api/villages": lambda: query_json(VILLAGES_SQL, {"zone": int_param(url.query, ZONE)}),

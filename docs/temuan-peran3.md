@@ -31,6 +31,7 @@ Terakhir diperbarui: 9 Desember 2026 (integrasi Peran 2 + 3).
 | K-15 | Batas desa resmi BIG diambil otomatis dari layanan publik (tanpa unduh manual); kode desa `KDEPUM` langsung menjadi kunci penghubung ke BMKG. 282 desa, 23 kecamatan, semua geometri valid. Kueri `ST_Buffer` memakai data yang seluruhnya nyata. | `db/ingest/big_villages.py`; verifikasi `ST_IsValid` di DB. | 2, 5 |
 \1
 | K-17 | **Integrasi Peran 1 + 3 berhasil (titik integrasi 2):** `data_model/load_to_db.py` memuat 31 prediksi dan 10.926 baris debit historis GloFAS ke db-cloud. Dashboard: KPI "Peluang lewat ambang" 48% (Random Forest, dibuat 9 Des), status **Siaga** dengan dasar model, 3 alert Siaga teragregasi. Rantai lengkap Peran 1, 2, 3 kini tampil di satu layar. | 10 Des 2026: dry-run lalu muat; `predictions` 0 → 31, `discharge_daily` 37 → 10.938 (25 hari tumpang tindih dibiarkan milik worker Open-Meteo, `DO NOTHING`); diverifikasi di browser, console bersih. | 3, 5 |
+| K-18 | **Ambang debit Peran 1 tampil di dashboard:** garis jingga utuh 1.098 m³/s pada grafik debit (bukan putus-putus, karena data nyata), keterangan "ambang statistik, bukan ambang siaga resmi", dan KPI debit menyebut posisi terhadap ambang (mis. "90% dari ambang p90"). Label grafik untuk pembaca layar menyebut jumlah hari di atas ambang. | 10 Des 2026, diverifikasi di browser: 4 hari di atas ambang pada 10 Nov-12 Des; kontras label 7,82:1 (putih) dan 6,69:1 (pita prakiraan); console bersih. | 5 |
 | K-13 | Keamanan dashboard: teks dari data (nama OSM) selalu lewat `textContent` (anti-XSS); parameter `radius` divalidasi 100-5000 m; server hanya di `127.0.0.1`; tiga variasi path traversal ke `.env`/`schema.sql` ditolak (404). | `app.js`, `server.py`, 3 unit test `test_server.py`, uji `curl --path-as-is`. | 4 |
 
 ## 2. Keterbatasan
@@ -76,6 +77,7 @@ Terakhir diperbarui: 9 Desember 2026 (integrasi Peran 2 + 3).
 | D-08 | Motif "tepi putus-putus = SIMULASI" dipakai konsisten (label, KPI, zona di peta, node). | Penguji membedakan data nyata dan simulasi tanpa membaca legenda; aturan label SIMULASI brief terpenuhi secara visual dan teks. | 5 | Selesai |
 | D-09 | API memakai `http.server` bawaan Python, tanpa framework. | Tidak menambah dependensi ke `requirements.txt` milik bersama; tiga endpoint baca-saja cukup. | 4 | Selesai |
 | D-11 | Zona waspada `ST_Buffer` 5 km dari titik pantau Putussibau. | **Alasan belum ditulis** (usulan: mencakup kota Putussibau dan desa hilir terdekat yang perlu peringatan dini lebih dulu; 13 desa). | 5 | Terbuka: Peran 3 tulis alasan |
+| D-12 | Ambang debit disimpan sebagai konstanta `DISCHARGE_THRESHOLD_M3S` di `dashboard/server.py` lalu dikirim lewat `/api/overview`, bukan ditulis di HTML/JS. | Skema DB (Kontrak Bersama) belum punya kolom ambang debit; satu sumber nilai di server. Bila Peran 1 mengubah ambang, cukup ganti satu baris (ada komentar `ponytail:`). | 5 | Selesai |
 | D-10 | Font sistem (Segoe UI), tanpa Google Fonts. | Dashboard harus tetap tampil saat internet putus (uji gangguan R5). | 5 | Selesai |
 
 ## 4. Bukti untuk Bab 5
