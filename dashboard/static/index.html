@@ -27,49 +27,49 @@
   <main>
     <section class="kpis" aria-label="Indikator utama">
       <article class="kpi kpi--sim" id="kpi-level">
-        <h2 class="kpi__label">Muka air node01 <span class="sim-tag">SIMULASI</span></h2>
-        <p class="kpi__value">-</p><p class="kpi__note">Memuat pembacaan node...</p>
+        <h2 class="kpi__label">Tinggi muka air sungai <span class="sim-tag">SIMULASI</span></h2>
+        <p class="kpi__value">-</p><p class="kpi__note">Memuat pembacaan sensor...</p>
       </article>
       <article class="kpi" id="kpi-q-today">
-        <h2 class="kpi__label">Debit Kapuas hari ini (GloFAS)</h2>
-        <p class="kpi__value">-</p><p class="kpi__note">Memuat data debit...</p>
+        <h2 class="kpi__label">Aliran sungai (debit) hari ini</h2>
+        <p class="kpi__value">-</p><p class="kpi__note">Memuat data aliran sungai...</p>
       </article>
       <article class="kpi" id="kpi-q-max3">
-        <h2 class="kpi__label">Debit maks. 3 hari ke depan</h2>
-        <p class="kpi__value">-</p><p class="kpi__note">Memuat prakiraan debit...</p>
+        <h2 class="kpi__label">Aliran tertinggi 3 hari ke depan</h2>
+        <p class="kpi__value">-</p><p class="kpi__note">Memuat perkiraan aliran sungai...</p>
       </article>
       <article class="kpi" id="kpi-prob">
-        <h2 class="kpi__label">Peluang lewat ambang (3 hari)</h2>
-        <p class="kpi__value">-</p><p class="kpi__note">Memuat prediksi model...</p>
+        <h2 class="kpi__label">Peluang aliran melewati batas (3 hari)</h2>
+        <p class="kpi__value">-</p><p class="kpi__note">Memuat perkiraan model...</p>
       </article>
       <article class="kpi kpi--sim" id="kpi-villages">
-        <h2 class="kpi__label">Desa beririsan genangan <span class="sim-tag">SIMULASI</span></h2>
+        <h2 class="kpi__label">Desa yang mungkin tergenang <span class="sim-tag">SIMULASI</span></h2>
         <p class="kpi__value">-</p><p class="kpi__note">Memuat data desa...</p>
       </article>
       <article class="kpi kpi--sim" id="kpi-facilities">
-        <h2 class="kpi__label">Fasilitas dekat genangan <span class="sim-tag">SIMULASI</span></h2>
+        <h2 class="kpi__label">Fasilitas umum dekat genangan <span class="sim-tag">SIMULASI</span></h2>
         <p class="kpi__value">-</p><p class="kpi__note">Memuat fasilitas...</p>
       </article>
     </section>
 
     <div class="workspace">
       <section class="panel map-panel" aria-labelledby="map-title">
-        <h2 id="map-title" class="panel__title">Peta Kapuas Hulu: zona genangan, desa prioritas, dan prakiraan hujan BMKG</h2>
-        <p class="panel__note" id="rain-summary">Memuat prakiraan hujan per desa...</p>
-        <div id="map" class="map" aria-label="Peta titik sungai, node sensor, zona genangan, fasilitas, dan prakiraan hujan per desa"></div>
+        <h2 id="map-title" class="panel__title">Peta Kapuas Hulu: perkiraan area genangan, desa yang perlu diwaspadai, dan perkiraan hujan</h2>
+        <p class="panel__note" id="rain-summary">Memuat perkiraan hujan per desa...</p>
+        <div id="map" class="map" aria-label="Peta titik pantau sungai, sensor muka air, perkiraan area genangan, fasilitas umum, dan perkiraan hujan per desa"></div>
       </section>
 
       <section class="panel alerts" aria-labelledby="alerts-title">
-        <h2 id="alerts-title" class="panel__title">Alert aktif, urut prioritas</h2>
-        <ol class="alerts__list" id="alerts-list" tabindex="0" aria-labelledby="alerts-title"><li class="empty">Memuat alert...</li></ol>
+        <h2 id="alerts-title" class="panel__title">Peringatan aktif, paling penting di atas</h2>
+        <ol class="alerts__list" id="alerts-list" tabindex="0" aria-labelledby="alerts-title"><li class="empty">Memuat peringatan...</li></ol>
       </section>
     </div>
 
     <div class="details">
       <section class="panel" aria-labelledby="priority-title">
         <div class="panel__head">
-          <h2 id="priority-title" class="panel__title">Fasilitas prioritas dekat zona genangan <span class="sim-tag">SIMULASI</span></h2>
-          <label class="radius">Jarak dari genangan
+          <h2 id="priority-title" class="panel__title">Fasilitas umum yang perlu disiapkan <span class="sim-tag">SIMULASI</span></h2>
+          <label class="radius">Jarak dari area genangan
             <select id="radius">
               <option value="500">500 m</option>
               <option value="1000" selected>1.000 m</option>
@@ -77,54 +77,54 @@
             </select>
           </label>
         </div>
-        <p class="panel__note">Urutan: rumah sakit, klinik, praktik dokter/pustu, kantor pemerintahan, sekolah; lalu jarak terdekat. Jarak 0 m berarti di dalam zona.</p>
+        <p class="panel__note">Diurutkan dari yang paling penting (rumah sakit, klinik, praktik dokter/pustu, kantor pemerintahan, sekolah), lalu yang paling dekat dengan area genangan.</p>
         <div class="table-wrap">
           <table>
-            <thead><tr><th scope="col">Fasilitas</th><th scope="col">Jenis</th><th scope="col" class="num">Jarak ke genangan</th></tr></thead>
+            <thead><tr><th scope="col">Fasilitas</th><th scope="col">Jenis</th><th scope="col" class="num">Jarak ke area genangan</th></tr></thead>
             <tbody id="priority-body"><tr><td colspan="3" class="empty">Memuat fasilitas prioritas...</td></tr></tbody>
           </table>
         </div>
       </section>
 
       <section class="panel" aria-labelledby="chart-title">
-        <h2 id="chart-title" class="panel__title">Debit Sungai Kapuas di Putussibau: 30 hari terakhir dan prakiraan 7 hari (m³/s)</h2>
-        <div id="chart" class="chart"><p class="empty">Memuat data debit...</p></div>
-        <p class="panel__note" id="chart-note">Memuat ambang debit...</p>
+        <h2 id="chart-title" class="panel__title">Aliran Sungai Kapuas di Putussibau: 30 hari terakhir dan perkiraan 7 hari ke depan</h2>
+        <div id="chart" class="chart"><p class="empty">Memuat data aliran sungai...</p></div>
+        <p class="panel__note" id="chart-note">Memuat batas aliran tinggi...</p>
       </section>
 
       <section class="panel panel--wide" aria-labelledby="model-title">
-        <h2 id="model-title" class="panel__title">Model prediksi Peran 1: peluang debit Putussibau melewati ambang dalam 3 hari</h2>
+        <h2 id="model-title" class="panel__title">Peluang aliran Sungai Kapuas melewati batas dalam 3 hari: perkiraan model dan kenyataannya</h2>
         <div class="model">
           <div>
-            <div id="model-chart" class="chart"><p class="empty">Memuat riwayat prediksi...</p></div>
-            <p class="panel__note" id="model-note">Memuat riwayat prediksi...</p>
+            <div id="model-chart" class="chart"><p class="empty">Memuat riwayat perkiraan...</p></div>
+            <p class="panel__note" id="model-note">Memuat riwayat perkiraan...</p>
           </div>
           <!-- Angka kinerja dari evaluasi notebook Peran 1 (docs/temuan-peran1.md bagian 6.2), bukan dihitung dashboard. -->
           <dl class="model__facts">
-            <dt>Yang diprediksi</dt>
-            <dd>Apakah debit Sungai Kapuas di titik pantau Putussibau melewati 1.098 m³/s (persentil ke-90 data latih) dalam 1 sampai 3 hari ke depan.</dd>
-            <dt>Data masukan</dt>
-            <dd>Debit GloFAS hari ini dan 1 sampai 7 hari sebelumnya, rata-rata dan maksimum 3 dan 7 hari, perubahan harian, serta akumulasi hujan 1 sampai 14 hari. Yang paling berpengaruh: debit hari ini dan perbandingannya dengan ambang.</dd>
-            <dt>Cara membaca peluang</dt>
-            <dd>Di bawah 10% Normal, 10 sampai 30% Waspada, 30 sampai 50% Siaga, 50% ke atas Awas.</dd>
-            <dt>Kinerja pada data uji</dt>
-            <dd>Des 2020 sampai Nov 2026 (2.183 hari): 305 dari 316 kejadian tertangkap (recall 96,5%), tetapi 418 dari 723 peringatan tidak terjadi (precision 42,2%). Model sengaja peka karena melewatkan banjir dianggap 10 kali lebih merugikan daripada peringatan palsu.</dd>
-            <dt>Batasan</dt>
-            <dd>Berlaku untuk satu titik sungai (sel GloFAS sekitar 5 km), bukan per desa. Prediksi terbaru memakai hujan Open-Meteo Forecast, sedangkan model dilatih dengan hujan ERA5.</dd>
+            <dt>Yang diperkirakan</dt>
+            <dd>Apakah aliran Sungai Kapuas di Putussibau akan melewati batas aliran tinggi (1.098 meter kubik per detik) dalam 1 sampai 3 hari ke depan.</dd>
+            <dt>Dasar perkiraan</dt>
+            <dd>Besar aliran sungai hari ini dan seminggu terakhir, serta jumlah hujan dua minggu terakhir. Yang paling menentukan adalah besar aliran sungai hari ini.</dd>
+            <dt>Cara membaca</dt>
+            <dd>Peluang di bawah 10% berarti Normal, 10 sampai 30% Waspada, 30 sampai 50% Siaga, dan 50% ke atas Awas.</dd>
+            <dt>Seberapa bisa dipercaya</dt>
+            <dd>Diuji dengan data Des 2020 sampai Nov 2026: dari 316 kali aliran tinggi, 305 berhasil diperingatkan lebih dulu. Namun dari 723 peringatan, 418 ternyata tidak terjadi. Model sengaja dibuat lebih sering memperingatkan, karena terlambat memberi tahu jauh lebih berbahaya daripada peringatan yang ternyata tidak perlu.</dd>
+            <dt>Perlu diingat</dt>
+            <dd>Perkiraan ini untuk satu titik sungai di Putussibau, bukan untuk setiap desa. Kondisi di desa Anda bisa berbeda; ikuti arahan BPBD setempat.</dd>
           </dl>
         </div>
       </section>
 
       <section class="panel panel--wide" aria-labelledby="villages-title">
-        <h2 id="villages-title" class="panel__title">Desa prioritas peringatan dini</h2>
-        <p class="panel__note" id="villages-note">Desa di zona waspada sekitar titik pantau Putussibau (batas desa BIG, data nyata) dan desa yang beririsan dengan zona genangan <span class="sim-tag">SIMULASI</span>. Hujan dari prakiraan BMKG 24 jam ke depan.</p>
+        <h2 id="villages-title" class="panel__title">Desa yang perlu diberi peringatan lebih dulu</h2>
+        <p class="panel__note" id="villages-note">Desa dalam radius 5 km dari titik pantau Putussibau dan desa yang sebagian wilayahnya masuk perkiraan area genangan <span class="sim-tag">SIMULASI</span>. Perkiraan hujan dari BMKG untuk 24 jam ke depan.</p>
         <div class="table-wrap">
           <table>
             <thead><tr>
               <th scope="col">Desa</th><th scope="col">Kecamatan</th>
-              <th scope="col" class="num">Luas tergenang (SIMULASI)</th>
+              <th scope="col" class="num">Perkiraan bagian desa tergenang (SIMULASI)</th>
               <th scope="col" class="num">Jarak ke titik pantau</th>
-              <th scope="col" class="num">Hujan 24 jam (BMKG)</th>
+              <th scope="col" class="num">Perkiraan hujan 24 jam (BMKG)</th>
             </tr></thead>
             <tbody id="villages-body"><tr><td colspan="5" class="empty">Memuat data desa...</td></tr></tbody>
           </table>
@@ -134,8 +134,8 @@
   </main>
 
   <footer class="footer">
-    <p>Data debit: <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (GloFAS, CC BY 4.0). Prakiraan cuaca: BMKG (Badan Meteorologi, Klimatologi, dan Geofisika). Peta dan fasilitas: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL. Batas desa: Badan Informasi Geospasial (BIG), data batas desa/kelurahan 2023.</p>
-    <p>Prototipe pembelajaran SK3104 IT in Disaster Management. Debit GloFAS adalah keluaran model (~5 km) dan bisa meleset dari lokasi sungai sebenarnya.</p>
+    <p>Data aliran sungai (debit): <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (GloFAS, CC BY 4.0). Prakiraan cuaca: BMKG (Badan Meteorologi, Klimatologi, dan Geofisika). Peta dan fasilitas: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL. Batas desa: Badan Informasi Geospasial (BIG), data batas desa/kelurahan 2023.</p>
+    <p>Prototipe pembelajaran SK3104 IT in Disaster Management. Data aliran sungai adalah hasil perkiraan komputer GloFAS (ketelitian sekitar 5 km), bukan pengukuran langsung, dan bisa berbeda dari kondisi sebenarnya.</p>
   </footer>
 
   <script src="vendor/leaflet/leaflet.js"></script>

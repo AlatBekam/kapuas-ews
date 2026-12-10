@@ -109,6 +109,7 @@ Motif kedua (opsional bila waktu cukup): KPI muka air ditampilkan seperti **papa
 ## 7. Bahasa dan isi
 
 - Bahasa Indonesia, kalimat pendek. Tanpa em dash, tanpa emoji, tanpa kata promosi.
+- **Pembaca awam** (10 Des 2026): tidak ada istilah teknis di layar. Padanan tetap: debit → "aliran sungai (debit)", ambang p90 → "batas aliran tinggi", zona genangan → "perkiraan area genangan", desa beririsan → "desa yang mungkin tergenang", node → "sensor muka air", certainty CAP → "teramati langsung / kemungkinan besar terjadi / mungkin terjadi", prediksi → "perkiraan". Istilah teknis dan padanan CAP dijelaskan di laporan, bukan di dashboard.
 - Waktu selalu WIB, format "6 Des 2026 14.20 WIB". Disimpan UTC di DB.
 - Angka hanya dari DB. Data dummy untuk `readings`/`predictions` (sebelum Peran 1 dan 2 siap) wajib berlabel SIMULASI.
 - Footer tetap: atribusi "Data debit: Open-Meteo.com (GloFAS), CC BY 4.0 · Prakiraan cuaca: BMKG · Peta dan fasilitas: © OpenStreetMap contributors" dan "Prototipe pembelajaran SK3104, bukan sistem resmi. Tidak untuk dasar keputusan nyata."
