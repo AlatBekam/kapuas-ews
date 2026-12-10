@@ -13,6 +13,7 @@ Isi yang diharapkan:
 - `uji-5-detik.md`: formulir uji 5 detik (6 pertanyaan review UI) untuk 2 responden luar kelompok
 - `draf-B6-kontribusi.md`: **draf** Tabel B6 dari riwayat Git (bukti per peran; nama, NIM, % diisi kelompok) + catatan penggunaan alat bantu AI untuk laporan
 - `draf-bab5-dashboard.md` + `bab5-dashboard.png`: **draf** Bab 5 (Dashboard dan Kueri PostGIS) dari Peran 3; bagian [ISI] dilengkapi (alasan radius, hasil uji 5 detik)
+- `log-uji-clone-bersih.md`: uji "kode dapat dijalankan ulang" dari clone GitHub (temuan CRLF + perbaikan, hasil lulus)
 - `temuan-peran3.md`: log kelebihan, keterbatasan, dan keputusan desain dari Peran 3 (bahan Bab 2, 4, 5, 7)
 
 ## Bahan dari Peran 2 (edge)

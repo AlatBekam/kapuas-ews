@@ -1,2 +1,4 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Deteksi file teks otomatis; selalu LF di working tree (juga di Windows dengan core.autocrlf=true).
+# Tanpa eol=lf, clone di Windows menjadi CRLF dan skrip bash/.env rusak saat dijalankan di WSL
+# (ditemukan saat uji clone bersih 10 Des 2026).
+* text=auto eol=lf

@@ -142,6 +142,7 @@ pip install -r requirements.txt
 - Di VS Code, buka folder lewat ekstensi **WSL** lalu pilih interpreter `venv/bin/python`.
 - Satu folder `venv/` hanya bisa dipakai satu sistem: venv buatan WSL (`venv/bin/`) tidak bisa dipakai Python Windows (`venv\Scripts\`), begitu juga sebaliknya.
 - Jangan menjalankan `wsl ... docker compose` dari Git Bash: path `/mnt/c/...` diubah otomatis oleh Git Bash. Pakai terminal Ubuntu atau PowerShell.
+- **Clone di Windows lalu jalan di WSL:** `.gitattributes` memaksa akhir baris LF. Bila clone dibuat sebelum aturan ini, skrip bash dan `.env` bisa rusak (`$'\r': command not found`). Perbaiki dengan checkout ulang setelah commit/stash: `git rm -rq --cached . && git reset -q --hard`.
 
 ---
 
@@ -340,7 +341,7 @@ Jika ada bagian macet lebih dari 1 jam saat sprint, langsung kabari grup supaya 
 - [x] Uji gangguan lima langkah terlog dan siap didemokan langsung. (Peran 2: `edge/B5-log.md`, 5/5 lulus, 190 baris fog = cloud, 0 duplikat; demo ulang `bash edge/drill.sh`. Tautan rekaman cadangan belum diisi)
 - [x] Uji restore backup dilakukan satu kali dan dicatat. (10 Des 2026, LULUS db-cloud + db-fog, `docs/log-backup-restore.md`; salinan 3-2-1 ke-2 dan ke-3 masih manual)
 - [ ] Uji 5 detik pada dua orang di luar kelompok dicatat.
-- [ ] Kode dapat dijalankan ulang (README ini); tidak ada kunci API di dalamnya. (Kunci API: bersih, dipindai 10 Des 2026. Belum diuji dari clone bersih di laptop lain)
+- [x] Kode dapat dijalankan ulang (README ini); tidak ada kunci API di dalamnya. (Uji clone bersih 10 Des 2026 LULUS setelah perbaikan akhir baris `.gitattributes` `eol=lf`, `docs/log-uji-clone-bersih.md`; kunci API bersih. **`.gitattributes` wajib di-push**)
 - [ ] Catatan kontribusi anggota terisi; semua anggota siap menjawab pertanyaan.
 
 ---
