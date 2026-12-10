@@ -28,5 +28,5 @@ Skenario: `bash edge/drill_long.sh` (salinan `drill.sh` dengan outage 300 detik 
 - Tanggal: 7 Des 2026
 - Pelaku: Kaiden
 - Rekaman layar (tautan): `<ISI TAUTAN>`
-- Integrasi Peran 2→3: data node01 (SIMULASI) tersimpan di `readings` db-cloud, 190 baris sama dengan fog (`verify.py`); tampilan di dashboard Command Center belum dicek.
+- Integrasi Peran 2→3: pesan dari simulasi ESP32 (Wokwi, SIMULASI) lewat broker publik dan bridge terbukti masuk ke `readings` db-fog dan db-cloud (7 Des 2026, contoh `node01-000002-alarm` sampai `node01-000004-alarm`). Tampilan dashboard Command Center dicek 9 Des 2026: perubahan nilai potensiometer Wokwi muncul di dashboard setelah halaman dimuat ulang (refresh otomatis dashboard tiap 60 detik).
 - Temuan/anomali: tidak ada data hilang atau duplikat; satu uji lanjutan: urutan prioritas alarm.
