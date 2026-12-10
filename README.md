@@ -333,14 +333,14 @@ Jika ada bagian macet lebih dari 1 jam saat sprint, langsung kabari grup supaya 
 
 - [x] Prototipe berjalan dari data sampai dashboard; bagian simulasi berlabel "SIMULASI". (node SIMULASI → MQTT → db-fog → db-cloud → dashboard, 9 Des 2026; prediksi Peran 1 tampil 10 Des 2026)
 - [x] Minimal satu sumber data nyata dan minimal dua Open API nyata, lengkap dengan atribusi (Open-Meteo Flood + BMKG, ditampilkan di dashboard).
-- [ ] Split kronologis dengan jeda; baseline; P/R/F1 pada minimal tiga ambang beserta alasan biaya.
+- [x] Split kronologis dengan jeda; baseline; P/R/F1 pada minimal tiga ambang beserta alasan biaya. (Peran 1: split 80:20 jeda 3 hari, baseline persistensi, Tabel B1 di `data_model/outputs/`, cFP=1/cFN=10; rinci di `docs/temuan-peran1.md`)
 - [x] Tiga kueri PostGIS (`ST_DWithin`, `ST_Intersects`, `ST_Buffer`) berjalan dan menjawab keputusan.
 - [ ] Diagram arsitektur satu halaman, minimal tiga SPOF dan mitigasinya.
 - [ ] Tabel buffer, power budget, dan availability terisi, dengan asumsi dan sumber.
-- [ ] Uji gangguan lima langkah terlog dan siap didemokan langsung.
+- [x] Uji gangguan lima langkah terlog dan siap didemokan langsung. (Peran 2: `edge/B5-log.md`, 5/5 lulus, 190 baris fog = cloud, 0 duplikat; demo ulang `bash edge/drill.sh`. Tautan rekaman cadangan belum diisi)
 - [ ] Uji restore backup dilakukan satu kali dan dicatat.
 - [ ] Uji 5 detik pada dua orang di luar kelompok dicatat.
-- [ ] Kode dapat dijalankan ulang (README ini); tidak ada kunci API di dalamnya.
+- [ ] Kode dapat dijalankan ulang (README ini); tidak ada kunci API di dalamnya. (Kunci API: bersih, dipindai 10 Des 2026. Belum diuji dari clone bersih di laptop lain)
 - [ ] Catatan kontribusi anggota terisi; semua anggota siap menjawab pertanyaan.
 
 ---
