@@ -37,7 +37,7 @@ Tanpa `.env` lokal (mis. di worktree): set `KAPUAS_ENV=/path/ke/.env` dan `KAPUA
 - `bab4-offline-first.md` — draf uraian alur offline-first untuk Bab 4
 - `bab6-edge.md` — draf Bab 6 (Edge & Komunikasi) dari bahan temuan
 - `mosquitto/mosquitto.conf` — konfigurasi broker + **bridge inbound** ke `broker.hivemq.com`
-- `wokwi/` — node fisik ESP32 (Wokwi) + diagram + README
+- `wokwi/` — node fisik ESP32 (Wokwi) + diagram + README; kirim sebagai `node01` (jangan bersamaan dengan `node.py`), pemecahan masalah di `wokwi/README.md`
 - `relay.py` — alternatif bridge publik→lokal sebagai proses (`--selftest`)
 
 Log temuan lengkap: [`docs/temuan-peran2.md`](../docs/temuan-peran2.md).

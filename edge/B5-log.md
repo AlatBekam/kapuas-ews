@@ -28,3 +28,4 @@ Ambang lokal (SIMULASI): Waspada ≥ 400 cm, Siaga ≥ 450 cm, Awas ≥ 500 cm.
 - Rekaman layar (tautan): **sudah direkam** — tempel tautan di sini: `<ISI TAUTAN>`
 - Integrasi Peran 2→3: dashboard Command Center menampilkan `readings` node01 (muka air + level alert) dari `db-cloud` — terverifikasi.
 - Temuan/anomali: gladi otomatis lulus (`HASIL: OK`); tidak ada data hilang/duplikat.
+- Catatan 10 Des 2026: baris `readings` hasil gladi ini sudah dihapus dari DB lokal (fog/cloud) agar demo Wokwi bersih. Angka di tabel tetap sahih; untuk bukti DB ulang jalankan `bash edge/drill.sh --reset` lalu `bash edge/drill.sh`.

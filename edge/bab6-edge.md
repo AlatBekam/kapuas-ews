@@ -55,14 +55,18 @@ Kunci: `seq` 1–23 tanpa lubang, **0 `msg_id` ganda**, **8 alarm lokal** saat b
 4.320 pesan (72 jam × 60 menit) memakai **≈1,14 MiB** (1.191.936 B; **±276 B/pesan** termasuk overhead SQLite). Payload telemetri 198 B dan alarm 200 B. Angka ini menutup pertanyaan "cukup atau tidak buffer 72 jam" di Tabel B2.
 
 ## 6.8 Bentuk fisik opsional (Wokwi + bridge)
-Firmware ESP32 di Wokwi mengirim dengan **kontrak yang sama** (QoS 1 via `AsyncMqttClient`, buffer JSONL di LittleFS, alarm LED/buzzer, waktu NTP). Broker lokal memakai **bridge inbound** ke `test.mosquitto.org`, sehingga pesan node fisik masuk sebagai `kapuas/...` tanpa mengubah subscriber. Data lokal tidak dikirim keluar (inbound saja). Ini nilai tambah demonstrasi; keterbatasannya dicatat di 6.9.
+Firmware ESP32 di Wokwi mengirim sebagai `node01` dengan **kontrak yang sama** (QoS 1 via `AsyncMqttClient`, hapus dari buffer setelah PUBACK, reconnect backoff 1–30 s, alarm LED/buzzer tiap 200 ms, waktu NTP). Broker lokal memakai **bridge inbound** ke `broker.hivemq.com`, sehingga pesan node fisik masuk sebagai `kapuas/...` tanpa mengubah subscriber. Data lokal tidak dikirim keluar (inbound saja).
+
+Uji e2e 10 Des 2026: ESP Wokwi → HiveMQ → bridge → `db-fog` → `db-cloud` → dashboard; seq 1–8 lengkap, fog = cloud, selisih `received_utc − ts_utc` 0,7–6,1 s, dan pesan alarm Awas (550 cm) tampil di dashboard. Ini nilai tambah demonstrasi; keterbatasannya dicatat di 6.9.
 
 ## 6.9 Keterbatasan
 - Semua muka air **SIMULASI**; ambang 400/450/500 cm adalah asumsi prototipe, bukan SOP BPBD.
 - Uji memakai **1 node + 1 subscriber**; gladi singkat (±23 pesan, jeda ±33 s), bukan 72 jam penuh.
 - PUBACK menjamin broker menerima, bukan DB sudah menulis (dimitigasi idempotensi).
 - Bridge publik anonim: hanya untuk SIMULASI; data nyata perlu broker ber-auth/TLS.
-- ESP/Wokwi tanpa SQLite (JSONL) dan belum diuji dengan hardware asli.
+- ESP/Wokwi tanpa SQLite (JSONL) dan belum diuji dengan hardware asli. Di Wokwi web LittleFS tidak tersedia, jadi buffer ESP hanya di RAM; demo buffer tahan restart memakai `node.py`.
+- Wokwi mengirim tiap 5 s (demo dipercepat; kontrak 1/menit). Jam simulasi tertinggal sehingga perlu sinkron NTP tiap 15 s, dan `ts_utc` bisa melompat maju saat koreksi.
+- Demo Wokwi bergantung pada WiFi virtual Wokwi dan broker publik pihak ketiga; keduanya pernah gagal saat uji (10 Des).
 
 ## 6.10 Ringkasan
 Node edge bekerja saat jaringan putus, mengirim ulang tanpa hilang dan tanpa duplikat, dengan alarm lokal mandiri dan buffer yang terukur; batas utamanya adalah data simulasi dan skala uji satu node.
