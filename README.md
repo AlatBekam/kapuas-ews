@@ -338,7 +338,7 @@ Jika ada bagian macet lebih dari 1 jam saat sprint, langsung kabari grup supaya 
 - [ ] Diagram arsitektur satu halaman, minimal tiga SPOF dan mitigasinya.
 - [ ] Tabel buffer, power budget, dan availability terisi, dengan asumsi dan sumber.
 - [x] Uji gangguan lima langkah terlog dan siap didemokan langsung. (Peran 2: `edge/B5-log.md`, 5/5 lulus, 190 baris fog = cloud, 0 duplikat; demo ulang `bash edge/drill.sh`. Tautan rekaman cadangan belum diisi)
-- [ ] Uji restore backup dilakukan satu kali dan dicatat.
+- [x] Uji restore backup dilakukan satu kali dan dicatat. (10 Des 2026, LULUS db-cloud + db-fog, `docs/log-backup-restore.md`; salinan 3-2-1 ke-2 dan ke-3 masih manual)
 - [ ] Uji 5 detik pada dua orang di luar kelompok dicatat.
 - [ ] Kode dapat dijalankan ulang (README ini); tidak ada kunci API di dalamnya. (Kunci API: bersih, dipindai 10 Des 2026. Belum diuji dari clone bersih di laptop lain)
 - [ ] Catatan kontribusi anggota terisi; semua anggota siap menjawab pertanyaan.
