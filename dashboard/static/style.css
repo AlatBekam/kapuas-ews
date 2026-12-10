@@ -104,6 +104,10 @@ main { padding: 0 20px; }
 .alert svg { width: 24px; height: 24px; }
 .alert__title { margin: 0; font-weight: 700; }
 .alert__body { margin: 0; font-size: 14px; }
+/* Format alert 5 hal (brief R1 / CAP): judul = apa, lalu di mana, seberapa pasti, tindakan, berlaku sampai */
+.alert__cap { display: grid; grid-template-columns: max-content 1fr; gap: 2px 8px; margin: 4px 0 0; font-size: 14px; }
+.alert__cap dt { font-weight: 600; }
+.alert__cap dd { margin: 0; }
 .alert[data-level="0"] { background: var(--l0-bg); color: var(--l0-fg); }
 .alert[data-level="1"] { background: var(--l1-bg); color: var(--l1-fg); }
 .alert[data-level="2"] { background: var(--l2-bg); color: var(--l2-fg); }

@@ -90,6 +90,7 @@ Motif kedua (opsional bila waktu cukup): KPI muka air ditampilkan seperti **papa
   - Kosong: menyebut sebab dan langkah, misalnya "Data desa belum tersedia. Impor batas desa BIG untuk menampilkan desa terdampak."
   - Error: menyebut apa yang gagal dan bahwa data terakhir tetap ditampilkan.
 - **Alert teragregasi:** satu baris per jenis kejadian dan lokasi (misalnya "Siaga: 12 sekolah dalam zona genangan SIMULASI"), bukan satu baris per fasilitas.
+- **Format alert 5 hal (brief R1, selaras CAP):** judul = apa; lalu baris "Di mana", "Seberapa pasti" (Observed/Likely/Possible), "Tindakan", "Berlaku sampai". Alert operasional (data basi) tidak memakai format ini karena bukan peringatan bahaya.
 - **Keyboard:** semua kontrol bisa dicapai Tab, fokus terlihat (outline 3 px `--river`), `cursor: pointer` pada kontrol (R-32, R-39).
 
 ## 7. Bahasa dan isi

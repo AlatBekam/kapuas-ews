@@ -57,13 +57,38 @@ async function fetchJSON(path) {
 }
 
 // ---------- status tertinggi ----------
+// ---------- format alert 5 hal (brief R1), selaras field CAP ----------
+// apa = event, di mana = areaDesc, seberapa pasti = certainty, tindakan = instruction, berlaku sampai = expires
+function expiresText(ms) {
+  return wib(new Date(ms).toISOString()) + (ms < Date.now() ? " (sudah lewat: perbarui data)" : "");
+}
+function nodeCap(n) {
+  return {
+    dimana: `${n.name}, Sungai Kapuas`,
+    pasti: "Teramati (CAP: Observed), pengukuran sensor SIMULASI",
+    sampai: `${expiresText(Date.parse(n.ts_utc) + STALE_MS.node)} atau sampai pembacaan berikutnya`,
+  };
+}
+function predCap(p) {
+  const pct = p.prob === null ? null : `${fmtNum.format(p.prob * 100)}%`;
+  const end = new Date(`${p.issued_day}T23:59:00+07:00`);   // akhir hari terbit (WIB) + horizon prediksi
+  end.setUTCDate(end.getUTCDate() + p.horizon_days);
+  return {
+    dimana: "Sungai Kapuas, titik pantau Putussibau (sel GloFAS ~5 km)",
+    pasti: pct === null ? `Tidak diketahui (CAP: Unknown), model ${p.model_name}`
+      : p.prob >= 0.5 ? `Kemungkinan besar (CAP: Likely): peluang ${pct}, model ${p.model_name}`
+      : `Mungkin (CAP: Possible): peluang ${pct}, model ${p.model_name}`,
+    sampai: expiresText(end.getTime()),
+  };
+}
+
 function computeStatus(ov) {
   const candidates = [];
   for (const n of ov.nodes) {
-    if (n.ts_utc !== null) candidates.push({ level: n.alert_level, from: `pembacaan ${n.node_id}`, simulated: n.simulated });
+    if (n.ts_utc !== null) candidates.push({ level: n.alert_level, from: `pembacaan ${n.node_id}`, simulated: n.simulated, ...nodeCap(n) });
   }
   for (const p of ov.predictions) {
-    candidates.push({ level: p.alert_level, from: `model ${p.model_name}`, simulated: false });
+    candidates.push({ level: p.alert_level, from: `model ${p.model_name}`, simulated: false, ...predCap(p) });
   }
   if (!candidates.length) return null;
   return candidates.reduce((a, b) => (b.level > a.level ? b : a));
@@ -218,27 +243,44 @@ function buildAlerts(ov, priority) {
   const alerts = [];
   for (const n of ov.nodes) {
     if (n.ts_utc && n.alert_level >= 1) {
-      alerts.push({ level: n.alert_level, title: `${LEVELS[n.alert_level].label}: muka air ${n.node_id}`, body: `${fmtDec.format(n.water_level_cm)} cm, ${wib(n.ts_utc)}. SIMULASI.` });
+      alerts.push({ level: n.alert_level, title: `${LEVELS[n.alert_level].label}: muka air ${fmtDec.format(n.water_level_cm)} cm di ${n.node_id}`,
+        cap: { ...nodeCap(n), tindakan: LEVELS[n.alert_level].action } });
     }
   }
+  const thr = ov.discharge_threshold_m3s;
   for (const p of ov.predictions) {
     if (p.alert_level >= 1) {
-      const prob = p.prob === null ? "" : `peluang ${fmtNum.format(p.prob * 100)}%, `;
-      alerts.push({ level: p.alert_level, title: `${LEVELS[p.alert_level].label}: debit diperkirakan lewat ambang dalam ${p.horizon_days} hari`, body: `${prob}model ${p.model_name}.` });
+      const ambang = thr ? ` ${fmtNum.format(thr)} m³/s` : "";
+      alerts.push({ level: p.alert_level, title: `${LEVELS[p.alert_level].label}: debit diperkirakan melewati ambang${ambang} dalam ${p.horizon_days} hari`,
+        cap: { ...predCap(p), tindakan: LEVELS[p.alert_level].action } });
     }
   }
+  // Alert turunan (fasilitas, desa) mengikuti kepastian dan masa berlaku dari sumber status tertinggi.
   const st = computeStatus(ov);
   if (st && st.level >= 1 && priority && priority.length) {
     const counts = {};
     for (const f of priority) counts[f.category] = (counts[f.category] || 0) + 1;
     const parts = Object.entries(counts).map(([c, n]) => `${n} ${CATEGORY[c] || c}`.toLowerCase());
-    alerts.push({ level: st.level, title: `${LEVELS[st.level].label}: ${priority.length} fasilitas perlu disiapkan`, body: `${parts.join(", ")} dekat zona genangan. SIMULASI.` });
+    const radius = Number($("radius").value);
+    alerts.push({ level: st.level, title: `${LEVELS[st.level].label}: ${priority.length} fasilitas perlu disiapkan`,
+      cap: {
+        dimana: `Dalam ${fmtNum.format(radius)} m dari zona genangan (SIMULASI) di sekitar Putussibau: ${parts.join(", ")}`,
+        pasti: `${st.pasti}; lokasi dari zona genangan SIMULASI`,
+        tindakan: "Siapkan pemindahan pasien di fasilitas kesehatan; siapkan sekolah sebagai lokasi pengungsian dan kantor pemerintahan sebagai posko.",
+        sampai: st.sampai,
+      } });
   }
   if (st && st.level >= 1 && state.villages) {
     const flooded = state.villages.villages.features.filter((f) => f.properties.flood_pct !== null);
     if (flooded.length) {
-      const names = flooded.slice(0, 3).map((f) => f.properties.name).join(", ");
-      alerts.push({ level: st.level, title: `${LEVELS[st.level].label}: ${flooded.length} desa beririsan zona genangan`, body: `Terbesar: ${names}. SIMULASI.` });
+      const names = flooded.slice(0, 3).map((f) => `${f.properties.name} (Kec. ${f.properties.district})`).join(", ");
+      alerts.push({ level: st.level, title: `${LEVELS[st.level].label}: ${flooded.length} desa beririsan zona genangan`,
+        cap: {
+          dimana: `Terbesar: ${names}`,
+          pasti: `${st.pasti}; lokasi dari zona genangan SIMULASI`,
+          tindakan: "Kabari kepala desa; siapkan jalur dan titik kumpul evakuasi, prioritaskan kelompok rentan.",
+          sampai: st.sampai,
+        } });
     }
   }
   for (const it of freshnessItems(ov)) {
@@ -266,11 +308,25 @@ function renderAlerts(ov, priority) {
     const text = document.createElement("div");
     const t = document.createElement("p");
     t.className = "alert__title";
-    t.textContent = a.title;
-    const b = document.createElement("p");
-    b.className = "alert__body";
-    b.textContent = a.body;
-    text.append(t, b);
+    t.textContent = a.title;   // "apa" (CAP event)
+    text.append(t);
+    if (a.cap) {
+      const dl = document.createElement("dl");
+      dl.className = "alert__cap";
+      for (const [label, value] of [["Di mana", a.cap.dimana], ["Seberapa pasti", a.cap.pasti], ["Tindakan", a.cap.tindakan], ["Berlaku sampai", a.cap.sampai]]) {
+        const dt = document.createElement("dt");
+        dt.textContent = label;
+        const dd = document.createElement("dd");
+        dd.textContent = value;
+        dl.append(dt, dd);
+      }
+      text.append(dl);
+    } else {
+      const b = document.createElement("p");
+      b.className = "alert__body";
+      b.textContent = a.body;
+      text.append(b);
+    }
     li.append(icon, text);
     return li;
   }));
