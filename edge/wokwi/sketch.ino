@@ -12,6 +12,7 @@
 #include <Preferences.h>
 #include <LittleFS.h>
 #include <time.h>
+#include <esp_sntp.h>
 #include <math.h>
 #include <vector>
 
@@ -291,7 +292,11 @@ void loop() {
   if (w != wifiUp) {
     wifiUp = w;
     Serial.printf("[wifi] %s\n", w ? WiFi.localIP().toString().c_str() : "terputus");
-    if (w) configTime(0, 0, "pool.ntp.org", "time.google.com");  // NTP setelah jaringan siap
+    if (w) {
+      // Jam simulasi Wokwi tertinggal tiap kali jaringan tersendat; sinkron ulang tiap 15 dtk (minimum SNTP) agar ts_utc tidak mundur.
+      sntp_set_sync_interval(15000);
+      configTime(0, 0, "pool.ntp.org", "time.google.com");  // NTP setelah jaringan siap
+    }
   }
   uint32_t now = millis();
   if (now - lastSample >= SAMPLE_MS) {
