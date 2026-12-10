@@ -8,6 +8,18 @@ Isi yang diharapkan:
 - skrip impor data spasial (desa, genangan, fasilitas OSM, titik sungai)
 - worker ingest Open-Meteo Flood dan BMKG (cache ke DB, isi `source_status`)
 
+## Gladi sebelum demo: segarkan semua data dengan satu perintah
+
+```bash
+bash db/gladi_refresh.sh        # terminal WSL, dari folder mana saja; ~6 menit (BMKG 282 desa)
+```
+
+Urutan: layanan Docker → seed titik sungai/node (fog + cloud) → data spasial (hanya bila tabel kosong, jadi aman di laptop baru) → Open-Meteo + BMKG → prediksi Peran 1 (`data_model/load_to_db.py`) → cek proses edge Peran 2 → laporan kesegaran (segar/BASI/LAMA) dan cek dashboard (berjalan? dari checkout ini? `/api/overview` 200?).
+
+- Aman diulang (semua penulisan idempoten); satu langkah gagal tidak menghentikan yang lain, ringkasan akhir menyebut yang gagal (exit 1).
+- **Tidak menyalakan** `edge/subscriber.py`/`sync.py`: subscriber memakai `client_id` tetap, salinan kedua akan saling memutus di broker. Skrip hanya memberi peringatan bila keduanya tidak berjalan.
+- **Prediksi Peran 1 tidak dibuat ulang** di sini (model ada di notebook Colab). Bila laporan menulis `LAMA`, jalankan notebook, salin CSV ke `data_model/outputs/`, lalu jalankan skrip ini lagi.
+
 ## Worker ingest (`ingest/`)
 
 Kedua worker menulis ke **db-cloud** secara default (dashboard membaca dari sana). Untuk menulis ke DB lain, set `INGEST_DB_PORT` di `.env`.

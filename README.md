@@ -111,6 +111,7 @@ Catatan:
 - "Tombol putus" untuk uji gangguan: `docker compose stop mosquitto`, lalu `docker compose start mosquitto`.
 - Langkah menjalankan tiap bagian (node, subscriber, ingest, model, dashboard) ditambahkan pemilik peran ke bagian ini.
 - **Peran 3 (sudah tersedia):** urutan ingest di [`db/README.md`](db/README.md) (seed titik → Open-Meteo → zona genangan → fasilitas OSM → batas desa BIG → BMKG), dashboard di [`dashboard/README.md`](dashboard/README.md) (`venv/bin/python dashboard/server.py`, buka http://localhost:8080).
+- **Sebelum gladi/demo:** `bash db/gladi_refresh.sh` (terminal WSL, ~6 menit) menyegarkan semua data Peran 1-3 dan melaporkan apa yang belum siap. Rincian di [`db/README.md`](db/README.md).
 - Port 8000 sering sudah dipakai layanan Windows (`svchost`). API dashboard memakai port lain, misalnya 8080.
 
 ### 4a. Docker dan Python di WSL2
