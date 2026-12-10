@@ -9,6 +9,7 @@ Endpoint:
   GET /api/map                 layer peta (GeoJSON): titik sungai, node, zona genangan, fasilitas
   GET /api/priority?radius=m   fasilitas dalam radius meter dari zona genangan (kueri 2 di db/queries.sql)
   GET /api/villages?zone=m     desa di zona waspada (kueri 3) dan desa beririsan genangan (kueri 1), plus hujan 24 jam BMKG
+  GET /api/rain                prakiraan hujan BMKG 24 jam ke depan untuk seluruh desa (peta pewarnaan)
 """
 import json
 import os
@@ -45,6 +46,17 @@ SELECT json_build_object(
                     SELECT DISTINCT ON (point_id, model_name) point_id, model_name, issued_day,
                            horizon_days, prob, threshold, alert_level, created_utc
                     FROM predictions ORDER BY point_id, model_name, issued_day DESC) p),
+  -- Riwayat peluang 60 hari terakhir + kejadian nyata: apakah debit terukur GloFAS (bukan prakiraan)
+  -- benar melewati ambang dalam horizon. NULL bila hari-hari horizon belum lengkap teramati.
+  'prediction_history', (SELECT coalesce(json_agg(h ORDER BY h.issued_day), '[]') FROM (
+                    SELECT p.issued_day, p.prob, p.threshold, p.alert_level, p.model_name,
+                           CASE WHEN o.n = p.horizon_days THEN o.mx > %(thr)s END AS happened
+                    FROM predictions p
+                    LEFT JOIN LATERAL (SELECT count(*) AS n, max(d.discharge_m3s) AS mx FROM discharge_daily d
+                                       WHERE d.point_id = p.point_id AND NOT d.is_forecast
+                                         AND d.day > p.issued_day AND d.day <= p.issued_day + p.horizon_days) o ON true
+                    WHERE p.point_id = 'kapuas_putussibau'
+                      AND p.issued_day > (SELECT max(issued_day) FROM predictions) - 60) h),
   'discharge', (SELECT coalesce(json_agg(json_build_object(
                   'day', day, 'q', discharge_m3s, 'forecast', is_forecast) ORDER BY day), '[]')
                 FROM discharge_daily WHERE point_id = 'kapuas_putussibau'
@@ -124,6 +136,27 @@ SELECT json_build_object(
 """
 
 
+# Prakiraan hujan BMKG 24 jam ke depan untuk SELURUH desa Kapuas Hulu (peta pewarnaan).
+# Toleransi 0,001 derajat (~100 m) membuat 282 poligon sekitar 230 kB; cukup untuk skala kabupaten.
+RAIN_SQL = """
+WITH rain AS (
+  SELECT adm4, round(sum(rain_mm)::numeric, 1) AS mm, count(*) AS n, max(valid_utc) AS until_utc
+  FROM weather_forecast
+  WHERE valid_utc >= now() AND valid_utc < now() + interval '24 hours'
+  GROUP BY adm4
+)
+SELECT json_build_object(
+  'fetched_utc', (SELECT max(fetched_utc) FROM weather_forecast),
+  'type', 'FeatureCollection',
+  'features', coalesce(json_agg(json_build_object(
+    'type', 'Feature',
+    'geometry', ST_AsGeoJSON(ST_SimplifyPreserveTopology(v.geom, 0.001), 4)::json,
+    'properties', json_build_object('village_id', v.village_id, 'name', v.name, 'district', v.district,
+                                    'rain_24h_mm', r.mm, 'rain_slots', r.n, 'until_utc', r.until_utc))), '[]'))
+FROM villages v LEFT JOIN rain r ON r.adm4 = v.village_id
+"""
+
+
 def int_param(query_string, spec):
     """Bilangan bulat dari query string sesuai spec (nama, default, min, maks); di luar batas ditolak (ValueError)."""
     name, default, lo, hi = spec
@@ -149,8 +182,10 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         url = urlparse(self.path)
         routes = {
-            "/api/overview": lambda: {**query_json(OVERVIEW_SQL), "discharge_threshold_m3s": DISCHARGE_THRESHOLD_M3S},
+            "/api/overview": lambda: {**query_json(OVERVIEW_SQL, {"thr": DISCHARGE_THRESHOLD_M3S}),
+                                      "discharge_threshold_m3s": DISCHARGE_THRESHOLD_M3S},
             "/api/map": lambda: query_json(MAP_SQL),
+            "/api/rain": lambda: query_json(RAIN_SQL),
             "/api/priority": lambda: query_json(PRIORITY_SQL, {"radius": int_param(url.query, RADIUS)}),
             "/api/villages": lambda: query_json(VILLAGES_SQL, {"zone": int_param(url.query, ZONE)}),
         }

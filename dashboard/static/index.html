@@ -54,8 +54,9 @@
 
     <div class="workspace">
       <section class="panel map-panel" aria-labelledby="map-title">
-        <h2 id="map-title" class="panel__title">Peta Sungai Kapuas, Putussibau</h2>
-        <div id="map" class="map" aria-label="Peta titik sungai, node sensor, zona genangan, dan fasilitas"></div>
+        <h2 id="map-title" class="panel__title">Peta Kapuas Hulu: zona genangan, desa prioritas, dan prakiraan hujan BMKG</h2>
+        <p class="panel__note" id="rain-summary">Memuat prakiraan hujan per desa...</p>
+        <div id="map" class="map" aria-label="Peta titik sungai, node sensor, zona genangan, fasilitas, dan prakiraan hujan per desa"></div>
       </section>
 
       <section class="panel alerts" aria-labelledby="alerts-title">
@@ -89,6 +90,29 @@
         <h2 id="chart-title" class="panel__title">Debit Sungai Kapuas di Putussibau: 30 hari terakhir dan prakiraan 7 hari (m³/s)</h2>
         <div id="chart" class="chart"><p class="empty">Memuat data debit...</p></div>
         <p class="panel__note" id="chart-note">Memuat ambang debit...</p>
+      </section>
+
+      <section class="panel panel--wide" aria-labelledby="model-title">
+        <h2 id="model-title" class="panel__title">Model prediksi Peran 1: peluang debit Putussibau melewati ambang dalam 3 hari</h2>
+        <div class="model">
+          <div>
+            <div id="model-chart" class="chart"><p class="empty">Memuat riwayat prediksi...</p></div>
+            <p class="panel__note" id="model-note">Memuat riwayat prediksi...</p>
+          </div>
+          <!-- Angka kinerja dari evaluasi notebook Peran 1 (docs/temuan-peran1.md bagian 6.2), bukan dihitung dashboard. -->
+          <dl class="model__facts">
+            <dt>Yang diprediksi</dt>
+            <dd>Apakah debit Sungai Kapuas di titik pantau Putussibau melewati 1.098 m³/s (persentil ke-90 data latih) dalam 1 sampai 3 hari ke depan.</dd>
+            <dt>Data masukan</dt>
+            <dd>Debit GloFAS hari ini dan 1 sampai 7 hari sebelumnya, rata-rata dan maksimum 3 dan 7 hari, perubahan harian, serta akumulasi hujan 1 sampai 14 hari. Yang paling berpengaruh: debit hari ini dan perbandingannya dengan ambang.</dd>
+            <dt>Cara membaca peluang</dt>
+            <dd>Di bawah 10% Normal, 10 sampai 30% Waspada, 30 sampai 50% Siaga, 50% ke atas Awas.</dd>
+            <dt>Kinerja pada data uji</dt>
+            <dd>Des 2020 sampai Nov 2026 (2.183 hari): 305 dari 316 kejadian tertangkap (recall 96,5%), tetapi 418 dari 723 peringatan tidak terjadi (precision 42,2%). Model sengaja peka karena melewatkan banjir dianggap 10 kali lebih merugikan daripada peringatan palsu.</dd>
+            <dt>Batasan</dt>
+            <dd>Berlaku untuk satu titik sungai (sel GloFAS sekitar 5 km), bukan per desa. Prediksi terbaru memakai hujan Open-Meteo Forecast, sedangkan model dilatih dengan hujan ERA5.</dd>
+          </dl>
+        </div>
       </section>
 
       <section class="panel panel--wide" aria-labelledby="villages-title">

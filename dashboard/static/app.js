@@ -17,6 +17,16 @@ const LEVELS = [
 ];
 const MARK = ["#2E7D4F", "#C99A00", "#D9661F", "#B3261E"];
 const CATEGORY = { hospital: "Rumah sakit", clinic: "Klinik", doctors: "Praktik dokter/pustu", townhall: "Kantor pemerintahan", school: "Sekolah" };
+// Kelas intensitas hujan harian BMKG (mm/24 jam); >= 100 menggabungkan "sangat lebat" dan "ekstrem".
+// Satu warna biru terang ke gelap, lolos validator dataviz (ordinal, mode terang).
+const RAIN_CLASSES = [
+  { max: 5, label: "Sangat ringan (< 5 mm)", color: "#84b9f3" },
+  { max: 20, label: "Ringan (5–20 mm)", color: "#519ced" },
+  { max: 50, label: "Sedang (20–50 mm)", color: "#257de0" },
+  { max: 100, label: "Lebat (50–100 mm)", color: "#1b64be" },
+  { max: Infinity, label: "Sangat lebat ke atas (≥ 100 mm)", color: "#0e3d7e" },
+];
+const rainClass = (mm) => RAIN_CLASSES.find((c) => mm < c.max);
 
 const fmtTime = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const fmtDay = new Intl.DateTimeFormat("id-ID", { timeZone: "UTC", day: "numeric", month: "short" });
@@ -25,7 +35,8 @@ const fmtDec = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 });
 const wib = (iso) => `${fmtTime.format(new Date(iso))} WIB`;
 const $ = (id) => document.getElementById(id);
 
-const state = { overview: null, priority: null, villages: null, villageLayersAdded: false, apiDownSince: null, facilityLayers: new Map() };
+const state = { overview: null, priority: null, villages: null, villageLayersAdded: false, apiDownSince: null, facilityLayers: new Map(),
+  riverLayer: null, rainLayer: null, zonesBounds: null };
 
 // ---------- bentuk status: warna selalu ditemani bentuk dan label ----------
 const SHAPES = [
@@ -395,8 +406,82 @@ function renderChart(series, thr) {
     `${label(0, "start")}${firstFc > 0 ? label(firstFc, "middle") : ""}${label(pts.length - 1, "end")}</svg>`;
 }
 
+// ---------- riwayat prediksi model Peran 1 vs kejadian nyata ----------
+const DAY_MS = 86400e3;
+const pctText = (p) => `${fmtNum.format(p * 100)}%`;
+const outcomeText = (h) => (h === null ? "belum diketahui" : h ? "debit melewati ambang" : "debit tidak melewati ambang");
+
+function renderModelChart(hist) {
+  const box = $("model-chart");
+  const note = $("model-note");
+  const pts = hist.filter((h) => h.prob !== null);
+  if (!pts.length) {
+    box.innerHTML = '<p class="empty">Belum ada prediksi. Muat hasil Peran 1 dengan data_model/load_to_db.py.</p>';
+    note.textContent = "";
+    return;
+  }
+  const W = 640, H = 236, L = 64, R = 16, T = 14, B = 58;
+  const t = (d) => Date.parse(`${d}T00:00:00Z`);
+  const t0 = t(pts[0].issued_day), t1 = t(pts.at(-1).issued_day);
+  const x = (d) => L + (t1 === t0 ? 0.5 : (t(d) - t0) / (t1 - t0)) * (W - L - R);
+  const y = (p) => T + (1 - p) * (H - T - B);
+  const day = (d) => fmtDay.format(new Date(t(d)));
+
+  // Garis bantu batas level (10/30/50%); nama level di kiri dalam area grafik, tempat peluang biasanya rendah.
+  const guides = [[0.1, "Waspada"], [0.3, "Siaga"], [0.5, "Awas"]].map(([p, name]) =>
+    `<line x1="${L}" x2="${W - R}" y1="${y(p)}" y2="${y(p)}" stroke="#D9D6CE"/>` +
+    `<text x="${L - 6}" y="${y(p) + 4}" text-anchor="end" font-size="12" fill="#4A5361">${p * 100}%</text>` +
+    `<text x="${L + 4}" y="${y(p) - 4}" font-size="12" fill="#4A5361">${name}</text>`).join("") +
+    `<text x="${L - 6}" y="${y(1) + 4}" text-anchor="end" font-size="12" fill="#4A5361">100%</text>` +
+    `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="#4A5361"/>`;
+
+  // Garis putus di celah tanggal supaya hari tanpa prediksi tidak terlihat seperti ada data.
+  let path = "", gaps = [];
+  pts.forEach((h, i) => {
+    const jump = i > 0 && t(h.issued_day) - t(pts[i - 1].issued_day) > DAY_MS;
+    if (jump) gaps.push([pts[i - 1].issued_day, h.issued_day]);
+    path += `${i === 0 || jump ? "M" : "L"}${x(h.issued_day).toFixed(1)},${y(h.prob).toFixed(1)} `;
+  });
+
+  // Baris kejadian nyata di bawah sumbu: hitam = debit terukur melewati ambang dalam 3 hari, putih = tidak, abu-abu = belum diketahui.
+  const rowY = H - B + 12;
+  const marks = pts.map((h) => {
+    const cx = x(h.issued_day);
+    const fill = h.happened === null ? "#D9D6CE" : h.happened ? "#1C2430" : "#FFFFFF";
+    const tip = `${day(h.issued_day)}: peluang ${pctText(h.prob)} (${LEVELS[h.alert_level].label}). Kejadian 3 hari berikutnya: ${outcomeText(h.happened)}.`;
+    return `<g><title>${tip}</title>` +
+      `<rect x="${cx - 4}" y="${rowY}" width="8" height="8" fill="${fill}" stroke="#4A5361" stroke-width="1.2"/>` +
+      `<circle cx="${cx}" cy="${y(h.prob)}" r="4" fill="#1F5A85" stroke="#FFFFFF" stroke-width="2"/>` +
+      `<rect x="${cx - 7}" y="${T}" width="14" height="${rowY + 8 - T}" fill="transparent"/></g>`;
+  }).join("");
+
+  const last = pts.at(-1);
+  const lastLabel = `<text x="${x(last.issued_day) - 8}" y="${y(last.prob) - 10}" text-anchor="end" font-size="12" font-weight="600" fill="#1C2430">${day(last.issued_day)}: ${pctText(last.prob)}</text>`;
+  const labelDays = [pts[0].issued_day, ...gaps.map((g) => g[0]), last.issued_day];
+  const xLabels = labelDays.map((d, i) =>
+    `<text x="${x(d)}" y="${H - 8}" text-anchor="${i === 0 ? "start" : i === labelDays.length - 1 ? "end" : "middle"}" font-size="12" fill="#4A5361">${day(d)}</text>`).join("");
+  const rowLabel = `<text x="${L - 6}" y="${rowY + 8}" text-anchor="end" font-size="12" fill="#4A5361">Terjadi?</text>`;
+
+  // Ringkasan jujur dari data: peringatan palsu dan kejadian terlewat pada hari yang hasilnya sudah teramati.
+  const known = pts.filter((h) => h.happened !== null);
+  const thr = pts[0].threshold ?? 0.1;
+  const falseAlarm = known.filter((h) => h.prob >= thr && !h.happened).length;
+  const missed = known.filter((h) => h.prob < thr && h.happened).length;
+  const hits = known.filter((h) => h.prob >= thr && h.happened).length;
+  const summary = known.length
+    ? `Dari ${known.length} hari yang hasilnya sudah teramati (${day(known[0].issued_day)} sampai ${day(known.at(-1).issued_day)}): ` +
+      `${hits} peringatan tepat, ${falseAlarm} peringatan palsu (peluang ≥ ${pctText(thr)} tetapi debit tidak melewati ambang), ${missed} kejadian terlewat.`
+    : "Belum ada hari yang hasilnya sudah teramati.";
+  const gapText = gaps.map(([a, b]) => ` Tidak ada prediksi antara ${day(a)} dan ${day(b)}.`).join("");
+  note.textContent = `Garis biru: peluang dari model. Kotak di bawah: kejadian nyata dalam 3 hari berikutnya (hitam = debit melewati ambang, putih = tidak, abu-abu = belum diketahui). ${summary}${gapText}`;
+
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Peluang model ${day(pts[0].issued_day)} sampai ${day(last.issued_day)}, terakhir ${pctText(last.prob)}. ${summary}">` +
+    `${guides}<path d="${path}" fill="none" stroke="#1F5A85" stroke-width="2"/>${marks}${lastLabel}${rowLabel}${xLabels}</svg>`;
+}
+
 // ---------- peta ----------
 const map = L.map("map", { scrollWheelZoom: false }).setView([0.856053, 112.92585], 12);
+map.createPane("rain").style.zIndex = 350;   // di bawah overlayPane (400): desa prioritas dan zona tetap di atas
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 18,
   attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
@@ -422,7 +507,10 @@ function addLegend() {
       '<div><span class="swatch-village"></span>Desa beririsan genangan (SIMULASI)</div>' +
       `<div>${shapeSVG(0, { size: 14 })}Normal ${shapeSVG(1, { size: 14 })}Waspada ${shapeSVG(2, { size: 14 })}Siaga ${shapeSVG(3, { size: 14 })}Awas</div>` +
       `<div>${shapeSVG(null, { size: 14, dashed: true })}Node sensor (SIMULASI, tepi putus-putus)</div>` +
-      '<div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#1C2430"/></svg>Fasilitas prioritas <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="#FFFFFF" stroke="#4A5361" stroke-width="2"/></svg>lainnya</div>';
+      '<div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#1C2430"/></svg>Fasilitas prioritas <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="#FFFFFF" stroke="#4A5361" stroke-width="2"/></svg>lainnya</div>' +
+      '<div class="legend__rain" id="legend-rain" hidden><strong>Hujan 24 jam (BMKG)</strong>' +
+      RAIN_CLASSES.map((c) => `<div><span class="swatch-rain" style="background:${c.color}"></span>${c.label}</div>`).join("") +
+      '<div><span class="swatch-rain swatch-rain--none"></span>Belum ada prakiraan</div></div>';
     return div;
   };
   legend.addTo(map);
@@ -444,10 +532,11 @@ async function loadMap() {
     onEachFeature: (f, l) => l.bindPopup(popup([f.properties.name || "(tanpa nama di OSM)", CATEGORY[f.properties.category] || f.properties.category])),
   }).addTo(map);
 
-  L.geoJSON(layers.river_points, {
+  state.riverLayer = L.geoJSON(layers.river_points, {
     pointToLayer: (f, latlng) => L.circleMarker(latlng, { radius: 8, color: "#1C2430", weight: 2, fillColor: "#1F5A85", fillOpacity: 1 }),
-    onEachFeature: (f, l) => l.bindPopup(popup([f.properties.name, "Titik debit GloFAS (data model)"])),
+    onEachFeature: (f, l) => l.bindPopup(popup([f.properties.name, "Titik debit GloFAS (data model) dan titik prediksi model Peran 1"])),
   }).addTo(map);
+  updateRiverTooltip();
 
   L.geoJSON(layers.nodes, {
     pointToLayer: (f, latlng) => L.marker(latlng, {
@@ -458,9 +547,99 @@ async function loadMap() {
     onEachFeature: (f, l) => l.bindPopup(popup([f.properties.name, "Node sensor muka air (SIMULASI)"])),
   }).addTo(map);
 
-  if (zones.getLayers().length) map.fitBounds(zones.getBounds(), { padding: [20, 20] });
+  if (zones.getLayers().length) {
+    state.zonesBounds = zones.getBounds();
+    map.fitBounds(state.zonesBounds, { padding: [20, 20] });
+  }
   addLegend();
   highlightPriority();
+  loadRainWithRetry();
+}
+
+async function loadRainWithRetry() {
+  try {
+    await loadRain();
+  } catch (err) {
+    console.warn("Gagal memuat prakiraan hujan per desa, coba lagi 30 detik:", err);
+    $("rain-summary").textContent = "Prakiraan hujan per desa belum dapat dimuat. Mencoba lagi dalam 30 detik.";
+    setTimeout(loadRainWithRetry, 30_000);
+  }
+}
+
+// Label tetap di titik pantau: prediksi model berlaku untuk titik ini, bukan per desa.
+function updateRiverTooltip() {
+  const ov = state.overview;
+  if (!state.riverLayer || !ov) return;
+  state.riverLayer.eachLayer((l) => {
+    const p = ov.predictions.find((x) => x.point_id === l.feature.properties.point_id && x.prob !== null);
+    if (!p) return;
+    const text = `Prediksi model: ${pctText(p.prob)} (${LEVELS[p.alert_level].label}), ${day3(p)}`;
+    if (l.getTooltip()) l.setTooltipContent(text);
+    else l.bindTooltip(text, { permanent: true, direction: "right", offset: [10, 0], className: "river-tip" });
+  });
+}
+const day3 = (p) => `berlaku ${fmtDay.format(new Date(`${p.issued_day}T00:00:00Z`))} + ${p.horizon_days} hari`;
+
+// ---------- prakiraan hujan BMKG seluruh desa ----------
+// ponytail: dimuat sekali saat halaman dibuka (sekitar 230 kB); BMKG hanya diperbarui 2x sehari. Muat ulang halaman untuk data baru.
+async function loadRain() {
+  const fc = await fetchJSON("/api/rain");
+  const props = fc.features.map((f) => f.properties);
+  const withRain = props.filter((p) => p.rain_24h_mm !== null);
+  state.rainLayer = L.geoJSON(fc, {
+    pane: "rain",
+    style: (f) => {
+      const mm = f.properties.rain_24h_mm;
+      return mm === null
+        ? { color: "#4A5361", weight: 0.6, fillColor: "#FFFFFF", fillOpacity: 0.5 }
+        : { color: "#FFFFFF", weight: 0.8, fillColor: rainClass(mm).color, fillOpacity: 0.45 };
+    },
+    onEachFeature: (f, l) => {
+      const p = f.properties;
+      l.bindPopup(popup([p.name, `Kec. ${p.district}`,
+        p.rain_24h_mm === null ? "Prakiraan hujan BMKG belum ada" : `Hujan 24 jam ke depan (BMKG): ${fmtDec.format(p.rain_24h_mm)} mm, ${rainClass(p.rain_24h_mm).label.split(" (")[0].toLowerCase()}`,
+        p.rain_slots && p.rain_slots < 8 ? `Sebagian: ${p.rain_slots} dari 8 periode 3 jam tersedia` : ""].filter(Boolean)));
+    },
+  }).addTo(map);
+
+  L.control.layers(null, { "Hujan prakiraan BMKG per desa": state.rainLayer }, { collapsed: false, position: "topright" }).addTo(map);
+  const legendRain = () => { $("legend-rain").hidden = !map.hasLayer(state.rainLayer); };
+  map.on("overlayadd overlayremove", legendRain);
+  legendRain();
+  addViewControl();
+
+  // Ringkasan satu kalimat di atas peta: menjawab "di mana hujan terbesar" tanpa harus membuka popup.
+  const fetched = fc.fetched_utc;
+  const stale = !fetched || Date.now() - Date.parse(fetched) > STALE_MS.bmkg_forecast;
+  if (!withRain.length) {
+    $("rain-summary").textContent = `Prakiraan hujan BMKG 24 jam ke depan belum tersedia untuk ${fmtNum.format(props.length)} desa. Jalankan worker BMKG.`;
+    return;
+  }
+  const top = withRain.reduce((a, b) => (b.rain_24h_mm > a.rain_24h_mm ? b : a));
+  const counts = RAIN_CLASSES.map((c) => [c, withRain.filter((p) => rainClass(p.rain_24h_mm) === c).length]).filter(([, n]) => n);
+  const missing = props.length - withRain.length;
+  $("rain-summary").textContent =
+    `Hujan 24 jam ke depan (BMKG, diambil ${fetched ? wib(fetched) : "waktu tidak diketahui"}${stale ? ", perlu diperbarui" : ""}) untuk ${fmtNum.format(withRain.length)} desa: ` +
+    counts.map(([c, n]) => `${fmtNum.format(n)} desa ${c.label.toLowerCase()}`).join(", ") +
+    `. Tertinggi ${fmtDec.format(top.rain_24h_mm)} mm di ${top.name} (Kec. ${top.district}).` +
+    (missing ? ` ${fmtNum.format(missing)} desa belum ada prakiraan.` : "");
+}
+
+function addViewControl() {
+  const ctl = L.control({ position: "topright" });
+  ctl.onAdd = () => {
+    const div = L.DomUtil.create("div", "view-switch leaflet-bar");
+    const views = [["Sekitar Putussibau", () => state.zonesBounds], ["Seluruh Kapuas Hulu", () => state.rainLayer && state.rainLayer.getBounds()]];
+    for (const [label, bounds] of views) {
+      const b = L.DomUtil.create("button", "", div);
+      b.type = "button";
+      b.textContent = label;
+      b.addEventListener("click", () => { const bb = bounds(); if (bb) map.fitBounds(bb, { padding: [20, 20] }); });
+    }
+    L.DomEvent.disableClickPropagation(div);
+    return div;
+  };
+  ctl.addTo(map);
 }
 
 // Layer desa dan zona waspada ditambahkan sekali, setelah data desa pertama kali berhasil dimuat.
@@ -526,6 +705,8 @@ async function refresh() {
   renderPriority(state.priority || []);
   renderVillages(state.villages);
   renderChart(state.overview.discharge, state.overview.discharge_threshold_m3s);
+  renderModelChart(state.overview.prediction_history || []);
+  updateRiverTooltip();
   highlightPriority();
   addVillageLayers(state.villages);
 }

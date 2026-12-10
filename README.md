@@ -213,6 +213,7 @@ Di tanya jawab, **setiap anggota harus bisa menjelaskan kode dan angka di bagian
   - `ST_Buffer`: zona waspada X km dari sungai/titik pantau → desa di dalamnya.
   - Tunjukkan indeks dipakai dengan `EXPLAIN`.
 - [x] Dashboard: status & kesegaran data di atas, 4–6 KPI, peta ≥ separuh layar, alert urut prioritas, detail di bawah. Luaran model tampil di peta/KPI (`readings` Peran 2 tampil sejak 9 Des 2026; `predictions` Peran 1 dimuat 10 Des 2026 lewat `data_model/load_to_db.py`).
+- [x] Peta hujan prakiraan BMKG untuk seluruh 282 desa (kelas intensitas BMKG, bisa dimatikan, tombol "Seluruh Kapuas Hulu") dan panel model Peran 1: riwayat peluang vs kejadian nyata, data masukan, kinerja uji (recall 96,5%, precision 42,2%), dan batasan (prediksi satu titik sungai, bukan per desa). Selesai 10 Des 2026 (temuan K-24, D-13).
 - [x] Aksesibilitas & kejujuran: kontras ≥ 4,5:1, status tidak hanya lewat warna (ikon/label), alert 3 tingkat teragregasi dengan **format 5 hal selaras CAP** (apa, di mana, seberapa pasti, tindakan, berlaku sampai), banner **"data terakhir"** saat sumber gagal, label SIMULASI, catatan "prototipe pembelajaran", atribusi BMKG / Open-Meteo / OSM / BIG.
 - [ ] Uji 5 detik pada 2 orang di luar kelompok (6 pertanyaan review UI, Lampiran D brief), catat hasilnya.
 

@@ -138,12 +138,30 @@ th { position: sticky; top: 0; background: var(--surface); color: var(--ink-mute
 .legend svg { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
 .legend .swatch-zone { display: inline-block; width: 14px; height: 10px; border: 2px dashed var(--ink-muted); background: rgba(31, 90, 133, .18); margin-right: 4px; vertical-align: -1px; }
 .marker-shape svg { display: block; }
+.legend .swatch-rain { display: inline-block; width: 14px; height: 10px; margin-right: 4px; vertical-align: -1px; border: 1px solid var(--surface); }
+.legend .swatch-rain--none { background: var(--surface); border-color: var(--ink-muted); }
+.legend__rain { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
+.legend__rain[hidden] { display: none; }
+/* Tombol pindah tampilan peta: target sentuh 44 px (R-03) */
+.view-switch { display: flex; flex-direction: column; background: var(--surface); }
+.view-switch button { min-height: 44px; padding: 0 12px; border: 0; border-bottom: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 600 14px/1 "Segoe UI", system-ui, sans-serif; text-align: left; }
+.view-switch button:last-child { border-bottom: 0; }
+.view-switch button:hover { background: var(--paper); }
+.leaflet-control-layers label { min-height: 32px; display: flex; align-items: center; font-size: 14px; }
+.river-tip { font-weight: 600; color: var(--ink); }
+
+/* Panel model Peran 1: grafik di kiri, penjelasan di kanan */
+.model { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(280px, 1fr); gap: 16px; }
+.model__facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; margin: 0; font-size: 15px; }
+.model__facts dt { font-weight: 600; color: var(--ink-muted); }
+.model__facts dd { margin: 0; }
 
 @media (max-width: 1200px) {
   .kpis { grid-template-columns: repeat(3, 1fr); }
 }
 @media (max-width: 900px) {
-  .topbar, .workspace, .details { grid-template-columns: 1fr; }
+  .topbar, .workspace, .details, .model { grid-template-columns: 1fr; }
+  .model__facts { grid-template-columns: 1fr; }
   .kpis { grid-template-columns: repeat(2, 1fr); }
   .status__value { font-size: 32px; }
   .map { height: 360px; }

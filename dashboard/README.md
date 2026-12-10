@@ -26,6 +26,6 @@ venv/bin/python -m unittest discover -s dashboard
 | `static/index.html`, `style.css`, `app.js` | dashboard |
 | `static/vendor/leaflet/` | Leaflet 1.9.4 lokal (BSD-2, lihat `LICENSE`), supaya tidak bergantung CDN saat internet putus |
 
-Endpoint: `/api/overview` (status sumber, node, prediksi, debit), `/api/map` (layer GeoJSON), `/api/priority?radius=100..5000` (kueri `ST_DWithin`).
+Endpoint: `/api/overview` (status sumber, node, prediksi terakhir, riwayat prediksi 60 hari + kejadian nyata, debit), `/api/map` (layer GeoJSON), `/api/priority?radius=100..5000` (kueri `ST_DWithin`), `/api/villages?zone=1000..20000` (desa prioritas), `/api/rain` (prakiraan hujan BMKG 24 jam untuk seluruh 282 desa, ±310 kB, dimuat sekali saat halaman dibuka).
 
 Perilaku saat gangguan: bila API atau DB tidak terjangkau, dashboard tetap menampilkan data terakhir dan banner "Tidak terhubung ke basis data sejak ...", lalu pulih sendiri saat DB kembali (pembaruan tiap 60 detik). Untuk uji gangguan cepat: `docker compose stop db-cloud`, ganti pilihan jarak di dashboard, lalu `docker compose start db-cloud`.

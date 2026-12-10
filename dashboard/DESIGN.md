@@ -63,6 +63,19 @@ Dasar netral + satu warna inti + warna status semantik. Warna status bukan hiasa
 
 Penanda di peta memakai warna isi yang sama dengan **garis tepi `--ink`**, supaya tetap terlihat (≥ 3:1) di atas peta dasar apa pun.
 
+**Hujan prakiraan BMKG per desa** (peta pewarnaan, layer bisa dimatikan): satu warna biru terang ke gelap, lima kelas intensitas harian BMKG. Biru dipilih karena hujan = air dan tidak bentrok dengan warna status. Lolos validator dataviz mode ordinal (satu hue, langkah terang terlihat, ujung terang ≥ 2:1 terhadap putih). Opasitas isi 0,45 supaya peta dasar dan zona genangan tetap terbaca.
+
+| Kelas (mm/24 jam) | Warna |
+|---|---|
+| Sangat ringan < 5 | `#84b9f3` |
+| Ringan 5–20 | `#519ced` |
+| Sedang 20–50 | `#257de0` |
+| Lebat 50–100 | `#1b64be` |
+| Sangat lebat ke atas ≥ 100 (gabungan sangat lebat + ekstrem) | `#0e3d7e` |
+| Belum ada prakiraan | putih, tepi `--ink-muted` |
+
+**Panel model Peran 1:** grafik peluang harian (garis 2 px `--river`, titik 8 px bercincin putih) dengan garis bantu batas level 10/30/50%, dan baris "Terjadi?" di bawahnya (kotak hitam = debit terukur melewati ambang dalam 3 hari, putih = tidak, abu-abu = belum diketahui). Garis diputus di tanggal tanpa prediksi. Angka kinerja model ditulis dari evaluasi Peran 1, bukan dihitung dashboard.
+
 ## 4. Motif identitas: garis putus-putus = SIMULASI
 
 Satu aturan visual yang diulang di seluruh layar dan punya arti, bukan hiasan:
