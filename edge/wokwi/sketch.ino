@@ -18,7 +18,7 @@
 // ---- konfigurasi (samakan TOPIC_ROOT dengan prefix bridge di mosquitto.conf) ----
 static const char *WIFI_SSID = "Wokwi-GUEST";
 static const char *WIFI_PASS = "";
-static const char *MQTT_HOST = "test.mosquitto.org";
+static const char *MQTT_HOST = "broker.hivemq.com";
 static const uint16_t MQTT_PORT = 1883;
 static const char *TOPIC_ROOT = "kapuas-demo-7f3a";  // <-- ganti agar unik
 // node02, bukan node01: seq ESP mulai dari 1 sehingga msg_id-nya akan bentrok dengan node.py

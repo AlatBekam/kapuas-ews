@@ -36,7 +36,7 @@ Tanpa `.env` lokal (mis. di worktree): set `KAPUAS_ENV=/path/ke/.env` dan `KAPUA
 - `B2-buffer-size.md` — ukuran buffer 72 jam (bahan Tabel B2 Peran 4)
 - `bab4-offline-first.md` — draf uraian alur offline-first untuk Bab 4
 - `bab6-edge.md` — draf Bab 6 (Edge & Komunikasi) dari bahan temuan
-- `mosquitto/mosquitto.conf` — konfigurasi broker + **bridge inbound** ke `test.mosquitto.org`
+- `mosquitto/mosquitto.conf` — konfigurasi broker + **bridge inbound** ke `broker.hivemq.com`
 - `wokwi/` — node fisik ESP32 (Wokwi) + diagram + README
 - `relay.py` — alternatif bridge publik→lokal sebagai proses (`--selftest`)
 
