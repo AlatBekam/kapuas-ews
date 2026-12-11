@@ -161,16 +161,18 @@ Di tanya jawab, **setiap anggota harus bisa menjelaskan kode dan angka di bagian
 
 **Tujuan:** model yang memprediksi "debit melewati ambang dalam 3 hari ke depan", dievaluasi dengan jujur dan bisa dijalankan ulang.
 
-- [ ] Unduh debit harian historis Open-Meteo Flood (GloFAS) untuk titik yang disepakati, rentang selama mungkin. Simpan CSV mentah, catat tanggal unduh dan atribusi.
-- [ ] Unduh hujan historis harian (misalnya Open-Meteo Historical / ERA5) untuk lokasi yang sama.
-- [ ] Bersihkan data, catat data hilang. Data sintetis (jika ada) diberi label dan tidak jadi satu-satunya dasar klaim performa.
-- [ ] Target: `y(t) = 1` jika debit maksimum hari t+1..t+3 melewati ambang. **Ambang dihitung hanya dari data latih**, alasan persentil ditulis.
-- [ ] Fitur lag & rolling (lag 1/2/3/7, rata-rata & maksimum 3/7 hari, hujan kumulatif 1/3/7). **Fitur hari t hanya memakai data sampai hari t.**
-- [ ] Split kronologis dengan **jeda 3 hari**; imputer & scaler di dalam `Pipeline`; seed tetap.
-- [ ] Baseline persistensi + satu model pembanding (Random Forest `class_weight="balanced"` atau Logistic Regression).
-- [ ] Tabel B1: TP/FP/FN/TN, precision, recall, F1 untuk ambang 0,5 / 0,3 / 0,1 + baseline. Tetapkan cFP dan cFN beserta alasan, pilih ambang dengan biaya total terkecil.
-- [ ] Jelaskan jebakan akurasi dengan angka sendiri ("model yang selalu menjawab aman mendapat akurasi X%").
-- [ ] Tulis luaran ke tabel `predictions` (termasuk pemetaan probabilitas → `alert_level` 0–3).
+- [x] Unduh debit harian historis Open-Meteo Flood (GloFAS) untuk titik yang disepakati, rentang selama mungkin. Simpan CSV mentah, catat tanggal unduh dan atribusi.
+- [x] Unduh hujan historis harian (misalnya Open-Meteo Historical / ERA5) untuk lokasi yang sama.
+- [x] Bersihkan data, catat data hilang. Data sintetis (jika ada) diberi label dan tidak jadi satu-satunya dasar klaim performa.
+- [x] Target: `y(t) = 1` jika debit maksimum hari t+1..t+3 melewati ambang. **Ambang dihitung hanya dari data latih**, alasan persentil ditulis.
+- [x] Fitur lag & rolling (lag 1/2/3/7, rata-rata & maksimum 3/7 hari, hujan kumulatif 1/3/7). **Fitur hari t hanya memakai data sampai hari t.**
+- [x] Split kronologis dengan **jeda 3 hari**; imputer & scaler di dalam `Pipeline`; seed tetap.
+- [x] Baseline persistensi + satu model pembanding (Random Forest `class_weight="balanced"` atau Logistic Regression).
+- [x] Tabel B1: TP/FP/FN/TN, precision, recall, F1 untuk ambang 0,5 / 0,3 / 0,1 + baseline. Tetapkan cFP dan cFN beserta alasan, pilih ambang dengan biaya total terkecil.
+- [x] Jelaskan jebakan akurasi dengan angka sendiri ("model yang selalu menjawab aman mendapat akurasi X%").
+- [x] Tulis luaran ke tabel `predictions` (termasuk pemetaan probabilitas → `alert_level` 0–3).
+
+**Status (11 Des 2026):** semua butir selesai; bukti dan angka di `docs/temuan-peran1.md` (10.926 hari tanpa nilai hilang, split 80:20 dengan jeda 3 hari, Tabel B1, recall 0,965 / precision 0,422 pada ambang 0,1, 31 prediksi dimuat ke `predictions`).
 
 **Output:** skrip/notebook di `data_model/`, CSV contoh kecil, Tabel B1, confusion matrix.
 **Bergantung pada:** titik sungai dari rapat. **Dibutuhkan oleh:** Peran 3 (`predictions`), Peran 4 (angka ukuran sukses Bab 1).
@@ -191,7 +193,7 @@ Di tanya jawab, **setiap anggota harus bisa menjelaskan kode dan angka di bagian
 - [x] Subscriber fog → `db-fog` secara idempoten: `INSERT ... ON CONFLICT (msg_id) DO NOTHING`.
 - [x] Sinkron `db-fog` → `db-cloud`, juga idempoten.
 - [x] Skrip uji: "tombol putus" dan skrip verifikasi (jumlah baris node vs fog vs cloud, cek `msg_id` ganda).
-- [ ] Pimpin gladi uji gangguan 5 langkah, isi log B5, buat rekaman layar cadangan 3–5 menit. (Gladi + log B5 selesai; tautan rekaman belum diisi.)
+- [x] Pimpin gladi uji gangguan 5 langkah, isi log B5, buat rekaman cadangan. (Gladi + log B5 7 Des; uji ulang 5 menit 10 Des terekam di `edge/rekaman/` dan bisa diulang dengan `OUTAGE_S=300 DRAIN_S=60 bash edge/drill.sh`. Video layar opsional, belum ada.)
 - [x] Opsional nilai lebih: node fisik ESP32 di Wokwi (`edge/wokwi/`) dengan kontrak yang sama, lewat bridge broker publik → Mosquitto lokal.
 - [x] Opsional nilai lebih: matikan proses node lalu nyalakan lagi, tunjukkan isi buffer tetap ada.
 
@@ -224,14 +226,16 @@ Di tanya jawab, **setiap anggota harus bisa menjelaskan kode dan angka di bagian
 
 **Tujuan:** rancangan sistem bisa dipertanggungjawabkan dengan angka, dan laporan akhir utuh serta konsisten.
 
-- [ ] R1: pengguna, keputusan, horizon 3 hari, ukuran sukses terukur. Format alert 5 hal (apa, di mana, seberapa pasti, tindakan, berlaku sampai kapan) selaras field CAP + satu contoh alert.
-- [ ] Diagram arsitektur satu halaman (diagrams.net): sumber → ingestion → penyimpanan → API → presentasi; edge/fog/cloud, buffer, sinkron, backup, failover. Alarm lokal terlihat tidak bergantung cloud.
-- [ ] Tabel B2 ukuran buffer 72 jam (ukuran pesan nyata dari Peran 2).
-- [ ] Tabel B3 power budget (nilai datasheet bersumber atau asumsi eksplisit, derating, duty cycle, harga deteksi lebih lambat).
-- [ ] Tabel B4 availability serial & paralel + syarat independensi.
-- [ ] Minimal 3 SPOF + mitigasi; RPO/RTO untuk fungsi alarm dan arsip; jawaban checklist 8 pertanyaan (Lampiran D brief).
-- [ ] Backup 3-2-1 (`pg_dump` di laptop, salinan offline di disk eksternal, salinan cloud) + **satu kali uji restore** tercatat (waktu, langkah, jumlah baris sebelum/sesudah).
-- [ ] Koordinator: kumpulkan bab, rakit laporan (≤ 15 halaman di luar lampiran), daftar pustaka (termasuk penggunaan AI), Tabel B6, cek Lampiran C, alur showcase 8 menit.
+- [x] R1: pengguna, keputusan, horizon 3 hari, ukuran sukses terukur. Format alert 5 hal (apa, di mana, seberapa pasti, tindakan, berlaku sampai kapan) selaras field CAP + satu contoh alert.
+- [x] Diagram arsitektur satu halaman (`docs/arsitektur-sistem.svg` + `.png`, dibuat sebagai SVG, bukan diagrams.net): sumber → ingestion → penyimpanan → API → presentasi; edge/fog/cloud, buffer, sinkron, backup, failover. Alarm lokal terlihat tidak bergantung cloud.
+- [x] Tabel B2 ukuran buffer 72 jam (ukuran pesan nyata dari Peran 2).
+- [x] Tabel B3 power budget (nilai datasheet bersumber atau asumsi eksplisit, derating, duty cycle, harga deteksi lebih lambat).
+- [x] Tabel B4 availability serial & paralel + syarat independensi.
+- [x] Minimal 3 SPOF + mitigasi; RPO/RTO untuk fungsi alarm dan arsip; jawaban checklist 8 pertanyaan (Lampiran D brief).
+- [ ] Backup 3-2-1 (`pg_dump` di laptop, salinan offline di disk eksternal, salinan cloud) + **satu kali uji restore** tercatat (waktu, langkah, jumlah baris sebelum/sesudah). (Uji restore LULUS 10 Des, `docs/log-backup-restore.md`; salinan ke-2 offline dan ke-3 Drive belum.)
+- [ ] Koordinator: kumpulkan bab, rakit laporan (≤ 15 halaman di luar lampiran), daftar pustaka (termasuk penggunaan AI), Tabel B6, cek Lampiran C, alur showcase 8 menit. (Laporan dirakit di Google Docs tab "TUGAS UAS"; 10–11 Des Bab 1, 4, 5, 6, 7, 8 disesuaikan dengan sistem dan dipadatkan menuju batas 15 halaman.)
+
+**Status (11 Des 2026):** R1, diagram, B2–B4, SPOF, RPO/RTO, dan jawaban 8 pertanyaan selesai (draf `docs/draf-peran4-B3-B4-SPOF.md`, sudah masuk Bab 1, 4, dan Subbab 8.6 laporan). Sisa: salinan backup ke-2 dan ke-3, perakitan akhir laporan, slide.
 
 **Output:** diagram (PNG/PDF), Tabel B2–B4, catatan uji restore, laporan PDF, slide showcase.
 
@@ -339,10 +343,10 @@ Jika ada bagian macet lebih dari 1 jam saat sprint, langsung kabari grup supaya 
 - [x] Tiga kueri PostGIS (`ST_DWithin`, `ST_Intersects`, `ST_Buffer`) berjalan dan menjawab keputusan.
 - [x] Diagram arsitektur satu halaman, minimal tiga SPOF dan mitigasinya. (`docs/arsitektur-sistem.png`: edge/fog/cloud, buffer, sinkron, backup, failover, SPOF S1-S6 bernomor + kotak mitigasi; rinci di `docs/draf-peran4-B3-B4-SPOF.md`. Ditinjau Peran 4)
 - [x] Tabel buffer, power budget, dan availability terisi, dengan asumsi dan sumber. (B2 dari angka terukur Peran 2; B3 memakai ESP32 Series Datasheet v5.3, sisa asumsi ditulis eksplisit; B4 asumsi eksplisit + dasar. `docs/draf-peran4-B3-B4-SPOF.md`)
-- [x] Uji gangguan lima langkah terlog dan siap didemokan langsung. (Peran 2: `edge/B5-log.md`, 5/5 lulus, 190 baris fog = cloud, 0 duplikat; demo ulang `bash edge/drill.sh`. Tautan rekaman cadangan belum diisi)
+- [x] Uji gangguan lima langkah terlog dan siap didemokan langsung. (Peran 2: `edge/B5-log.md`, 5/5 lulus, 190 baris fog = cloud, 0 duplikat; uji 5 menit dapat diulang dengan `OUTAGE_S=300 DRAIN_S=60 bash edge/drill.sh`; uji ulang 10 Des LULUS 215 = 215 baris dan terekam di `edge/rekaman/`)
 - [x] Uji restore backup dilakukan satu kali dan dicatat. (10 Des 2026, LULUS db-cloud + db-fog, `docs/log-backup-restore.md`; salinan 3-2-1 ke-2 dan ke-3 masih manual)
 - [ ] Uji 5 detik pada dua orang di luar kelompok dicatat.
-- [x] Kode dapat dijalankan ulang (README ini); tidak ada kunci API di dalamnya. (Uji clone bersih 10 Des 2026 LULUS setelah perbaikan akhir baris `.gitattributes` `eol=lf`, `docs/log-uji-clone-bersih.md`; kunci API bersih. **`.gitattributes` wajib di-push**)
+- [x] Kode dapat dijalankan ulang (README ini); tidak ada kunci API di dalamnya. (Uji clone bersih 10 Des 2026 LULUS setelah perbaikan akhir baris `.gitattributes` `eol=lf`, `docs/log-uji-clone-bersih.md`; kunci API bersih.)
 - [ ] Catatan kontribusi anggota terisi; semua anggota siap menjawab pertanyaan.
 
 ---

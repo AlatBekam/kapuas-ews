@@ -1,5 +1,7 @@
 # DRAF Bab 5: Dashboard dan Kueri PostGIS
 
+> **Catatan 11 Des 2026:** draf ini sudah tidak dipakai. Versi final Bab 5 ada di laporan Google Docs (tab "TUGAS UAS"): lebih ringkas, bahasa awam, memuat peta hujan 282 desa dan panel model, dan format alert merujuk ke Tabel 1.3. Alasan radius sudah final (D-03, D-11).
+
 > **Status: draf** dari Peran 3 untuk dirakit Peran 4 (target 2-3 halaman). Isi brief Lampiran A: tangkapan layar, tiga kueri beserta keputusan yang dijawab, tiga keputusan desain, hasil uji 5 detik. Bagian bertanda **[ISI]** dilengkapi sebelum laporan final. Sumber: `docs/temuan-peran3.md`, `db/queries.sql`, `dashboard/DESIGN.md`.
 
 ---

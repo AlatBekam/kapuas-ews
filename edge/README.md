@@ -18,7 +18,9 @@ python edge/verify.py --db edge/node_buffer.sqlite
 Demo cepat: `python edge/node.py --interval 1 --surge-after 5 --rise 20`
 Offline penuh: `python edge/node.py --no-broker` (buffer tetap tumbuh + alarm lokal tercetak).
 Putus/nyalakan broker: `bash edge/cut.sh stop|start|restart|status`.
-Gladi 5 langkah otomatis (untuk rekaman/B5): `bash edge/drill.sh` (reset: `--reset`).
+Gladi 5 langkah otomatis (untuk rekaman/B5): `bash edge/drill.sh` (gladi singkat, putus 12 detik; reset: `--reset`). Uji B5 resmi (putus 5 menit, syarat brief 5–10 menit): `OUTAGE_S=300 DRAIN_S=60 bash edge/drill.sh`. Rekaman terminal uji ulang 10 Des: `edge/rekaman/` (putar dengan `scriptreplay`).
+
+**Penting setelah gladi:** `drill.sh` mematikan `subscriber.py` dan `sync.py` saat selesai. Sebelum demo Wokwi, nyalakan lagi keduanya dan kosongkan `readings` (`bash edge/drill.sh --reset`), karena `msg_id` ESP mulai lagi dari `node01-000001` dan pesan bernomor sama dibuang diam-diam (T2-13).
 Uji unit (tanpa broker/DB): `cd edge && python -m unittest -v`.
 
 Tanpa `.env` lokal (mis. di worktree): set `KAPUAS_ENV=/path/ke/.env` dan `KAPUAS_PYTHON=/path/ke/venv/bin/python`.
@@ -30,7 +32,8 @@ Tanpa `.env` lokal (mis. di worktree): set `KAPUAS_ENV=/path/ke/.env` dan `KAPUA
 - `verify.py` — jumlah baris node vs fog vs cloud, cek `msg_id` ganda
 - `db.py` — koneksi DB edge (fog/cloud)
 - `cut.sh` — "tombol putus" broker
-- `drill.sh` — gladi uji gangguan 5 langkah otomatis (reproducible, `--reset`)
+- `drill.sh` — gladi uji gangguan 5 langkah otomatis (reproducible, `--reset`, lama putus lewat `OUTAGE_S`/`DRAIN_S`)
+- `rekaman/` — rekaman terminal uji B5 (`.log` + `.timing`)
 - `test_node.py` — 6 unit test (tanpa broker/DB)
 - `B5-log.md` — log uji gangguan 5 langkah (diserahkan juga ke `docs/`)
 - `B2-buffer-size.md` — ukuran buffer 72 jam (bahan Tabel B2 Peran 4)
