@@ -193,7 +193,7 @@ Di tanya jawab, **setiap anggota harus bisa menjelaskan kode dan angka di bagian
 - [x] Subscriber fog → `db-fog` secara idempoten: `INSERT ... ON CONFLICT (msg_id) DO NOTHING`.
 - [x] Sinkron `db-fog` → `db-cloud`, juga idempoten.
 - [x] Skrip uji: "tombol putus" dan skrip verifikasi (jumlah baris node vs fog vs cloud, cek `msg_id` ganda).
-- [x] Pimpin gladi uji gangguan 5 langkah, isi log B5, buat rekaman cadangan. (Gladi + log B5 7 Des; uji ulang 5 menit 10 Des terekam di `edge/rekaman/` dan bisa diulang dengan `OUTAGE_S=300 DRAIN_S=60 bash edge/drill.sh`. Video layar opsional, belum ada.)
+- [x] Pimpin gladi uji gangguan 5 langkah, isi log B5, buat rekaman cadangan. (Gladi + log B5 7 Des; uji ulang 5 menit 10 Des terekam di `edge/rekaman/` dan bisa diulang dengan `OUTAGE_S=300 DRAIN_S=60 bash edge/drill.sh`. Demo Wokwi → dashboard 11 Des juga direkam video; tautan di `edge/B5-log.md`.)
 - [x] Opsional nilai lebih: node fisik ESP32 di Wokwi (`edge/wokwi/`) dengan kontrak yang sama, lewat bridge broker publik → Mosquitto lokal.
 - [x] Opsional nilai lebih: matikan proses node lalu nyalakan lagi, tunjukkan isi buffer tetap ada.
 
@@ -345,7 +345,7 @@ Jika ada bagian macet lebih dari 1 jam saat sprint, langsung kabari grup supaya 
 - [x] Tabel buffer, power budget, dan availability terisi, dengan asumsi dan sumber. (B2 dari angka terukur Peran 2; B3 memakai ESP32 Series Datasheet v5.3, sisa asumsi ditulis eksplisit; B4 asumsi eksplisit + dasar. `docs/draf-peran4-B3-B4-SPOF.md`)
 - [x] Uji gangguan lima langkah terlog dan siap didemokan langsung. (Peran 2: `edge/B5-log.md`, 5/5 lulus, 190 baris fog = cloud, 0 duplikat; uji 5 menit dapat diulang dengan `OUTAGE_S=300 DRAIN_S=60 bash edge/drill.sh`; uji ulang 10 Des LULUS 215 = 215 baris dan terekam di `edge/rekaman/`)
 - [x] Uji restore backup dilakukan satu kali dan dicatat. (10 Des 2026, LULUS db-cloud + db-fog, `docs/log-backup-restore.md`; salinan 3-2-1 ke-2 dan ke-3 masih manual)
-- [ ] Uji 5 detik pada dua orang di luar kelompok dicatat.
+- [x] Uji 5 detik pada dua orang di luar kelompok dicatat.
 - [x] Kode dapat dijalankan ulang (README ini); tidak ada kunci API di dalamnya. (Uji clone bersih 10 Des 2026 LULUS setelah perbaikan akhir baris `.gitattributes` `eol=lf`, `docs/log-uji-clone-bersih.md`; kunci API bersih.)
 - [ ] Catatan kontribusi anggota terisi; semua anggota siap menjawab pertanyaan.
 

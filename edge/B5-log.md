@@ -27,9 +27,10 @@ Skenario: `OUTAGE_S=300 DRAIN_S=60 bash edge/drill.sh` (putus broker 300 detik, 
 ## Hasil
 - Tanggal: 7 Des 2026
 - Pelaku: Muhammad Hisyam Faturrahman (Peran 3)
-- Rekaman: lihat "Uji ulang terekam 10 Des 2026" di bawah (rekaman terminal di repo). Rekaman video layar, bila dibuat, diunggah ke Drive kelompok: `<ISI TAUTAN VIDEO>`
+- Rekaman: rekaman terminal uji ulang 10 Des ada di repo (lihat "Uji ulang terekam 10 Des 2026" di bawah). Video demo ESP32 Wokwi → dashboard direkam 11 Des 2026 oleh Muhammad Hisyam Faturrahman: `<ISI TAUTAN VIDEO DI DRIVE KELOMPOK>`
 - Integrasi Peran 2→3: pesan dari simulasi ESP32 (Wokwi, SIMULASI) lewat broker publik dan bridge terbukti masuk ke `readings` db-fog dan db-cloud (7 Des 2026, contoh `node01-000002-alarm` sampai `node01-000004-alarm`). Tampilan dashboard Command Center dicek 9 Des 2026: perubahan nilai potensiometer Wokwi muncul di dashboard setelah halaman dimuat ulang (refresh otomatis dashboard tiap 60 detik).
 - Temuan/anomali: tidak ada data hilang atau duplikat; satu uji lanjutan: urutan prioritas alarm.
+- Demo Wokwi 11 Des 2026: data ESP32 awalnya tidak masuk dashboard karena `subscriber.py`/`sync.py` mati setelah gladi dan `msg_id` bentrok dengan data uji sebelumnya (T2-13, T-29 Peran 3). Setelah `readings` dikosongkan dan keduanya dinyalakan, data ESP32 tampil di dashboard.
 - Catatan 10 Des 2026: tabel `readings` di DB lokal laptop Peran 2 sudah dikosongkan agar demo Wokwi (`node01`) bersih. Angka di tabel tetap sahih; untuk bukti DB ulang jalankan gladi lagi (`bash edge/drill.sh --reset` lalu `bash edge/drill.sh`).
 
 ## Uji ulang terekam 10 Des 2026
