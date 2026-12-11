@@ -34,9 +34,9 @@ Pertanyaan yang dijawab sistem: **apakah debit sungai akan melewati ambang siaga
 | Node simulasi (`node_id`, lat, lon) | `node01`, 0.857276, 112.928511 (SIMULASI, ~330 m dari titik sungai) |
 | Ambang debit | persentil ke-__ dari data latih (alasan ditulis Peran 1) |
 | Dashboard | Leaflet + API kecil (Python, GeoJSON dari PostGIS) |
-| Laptop demo | milik ______ |
-| Tanggal sprint | ______ |
-| Jam pengumpulan & jadwal showcase | ______ (konfirmasi ke dosen) |
+| Laptop demo | milik Peran 3 |
+| Tanggal sprint | 06 Desember 2026 |
+| Jam pengumpulan & jadwal showcase | 11 Desember 2026 (konfirmasi ke dosen) |
 
 Tingkat alert sudah disepakati: **0 = Normal, 1 = Waspada, 2 = Siaga, 3 = Awas**.
 
@@ -150,10 +150,10 @@ pip install -r requirements.txt
 
 | Peran | Penanggung jawab | Komponen brief | Folder | Bagian laporan |
 |---|---|---|---|---|
-| 1. Data & Model | ______ | R2 | `data_model/` | Bab 2, Bab 3, Lampiran B1 |
-| 2. Edge & Komunikasi | ______ | R3 (alur offline-first), R5 | `edge/` | Bab 6, Lampiran B5, masukan Bab 4 |
-| 3. Basis Data & Dashboard | ______ | R4 | `db/`, `dashboard/` | Bab 5 |
-| 4. Arsitektur, Resiliensi & Koordinator | ______ | R1, R3 (hitungan & diagram) | `docs/` | Bab 1, 4, 7, 8, Lampiran B2–B4, B6 |
+| 1. Data & Model | Gibran | R2 | `data_model/` | Bab 2, Bab 3, Lampiran B1 |
+| 2. Edge & Komunikasi | Reimon | R3 (alur offline-first), R5 | `edge/` | Bab 6, Lampiran B5, masukan Bab 4 |
+| 3. Basis Data & Dashboard | Fatur | R4 | `db/`, `dashboard/` | Bab 5 |
+| 4. Arsitektur, Resiliensi & Koordinator | Reza | R1, R3 (hitungan & diagram) | `docs/` | Bab 1, 4, 7, 8, Lampiran B2–B4, B6 |
 
 Di tanya jawab, **setiap anggota harus bisa menjelaskan kode dan angka di bagiannya sendiri** dan memahami garis besar bagian anggota lain.
 
@@ -217,7 +217,7 @@ Di tanya jawab, **setiap anggota harus bisa menjelaskan kode dan angka di bagian
 - [x] Dashboard: status & kesegaran data di atas, 4–6 KPI, peta ≥ separuh layar, alert urut prioritas, detail di bawah. Luaran model tampil di peta/KPI (`readings` Peran 2 tampil sejak 9 Des 2026; `predictions` Peran 1 dimuat 10 Des 2026 lewat `data_model/load_to_db.py`).
 - [x] Peta hujan prakiraan BMKG untuk seluruh 282 desa (kelas intensitas BMKG, bisa dimatikan, tombol "Seluruh Kapuas Hulu") dan panel model Peran 1: riwayat peluang vs kejadian nyata, data masukan, kinerja uji (recall 96,5%, precision 42,2%), dan batasan (prediksi satu titik sungai, bukan per desa). Selesai 10 Des 2026 (temuan K-24, D-13).
 - [x] Aksesibilitas & kejujuran: kontras ≥ 4,5:1, status tidak hanya lewat warna (ikon/label), alert 3 tingkat teragregasi dengan **format 5 hal selaras CAP** (apa, di mana, seberapa pasti, tindakan, berlaku sampai), banner **"data terakhir"** saat sumber gagal, label SIMULASI, catatan "prototipe pembelajaran", atribusi BMKG / Open-Meteo / OSM / BIG.
-- [ ] Uji 5 detik pada 2 orang di luar kelompok (6 pertanyaan review UI, Lampiran D brief), catat hasilnya.
+- [x] Uji 5 detik pada 2 orang di luar kelompok (6 pertanyaan review UI, Lampiran D brief), catat hasilnya.
 
 **Output:** `db/queries.sql`, skrip impor & ingest, `dashboard/`, tangkapan layar.
 **Bergantung pada:** Peran 2 (`readings`), Peran 1 (`predictions`). Sebelum siap, pakai data dummy berlabel SIMULASI.
@@ -233,7 +233,7 @@ Di tanya jawab, **setiap anggota harus bisa menjelaskan kode dan angka di bagian
 - [x] Tabel B4 availability serial & paralel + syarat independensi.
 - [x] Minimal 3 SPOF + mitigasi; RPO/RTO untuk fungsi alarm dan arsip; jawaban checklist 8 pertanyaan (Lampiran D brief).
 - [ ] Backup 3-2-1 (`pg_dump` di laptop, salinan offline di disk eksternal, salinan cloud) + **satu kali uji restore** tercatat (waktu, langkah, jumlah baris sebelum/sesudah). (Uji restore LULUS 10 Des, `docs/log-backup-restore.md`; salinan ke-2 offline dan ke-3 Drive belum.)
-- [ ] Koordinator: kumpulkan bab, rakit laporan (≤ 15 halaman di luar lampiran), daftar pustaka (termasuk penggunaan AI), Tabel B6, cek Lampiran C, alur showcase 8 menit. (Laporan dirakit di Google Docs tab "TUGAS UAS"; 10–11 Des Bab 1, 4, 5, 6, 7, 8 disesuaikan dengan sistem dan dipadatkan menuju batas 15 halaman.)
+- [x] Koordinator: kumpulkan bab, rakit laporan (≤ 15 halaman di luar lampiran), daftar pustaka (termasuk penggunaan AI), Tabel B6, cek Lampiran C, alur showcase 8 menit. (Laporan dirakit di Google Docs tab "TUGAS UAS"; 10–11 Des Bab 1, 4, 5, 6, 7, 8 disesuaikan dengan sistem dan dipadatkan menuju batas 15 halaman.)
 
 **Status (11 Des 2026):** R1, diagram, B2–B4, SPOF, RPO/RTO, dan jawaban 8 pertanyaan selesai (draf `docs/draf-peran4-B3-B4-SPOF.md`, sudah masuk Bab 1, 4, dan Subbab 8.6 laporan). Sisa: salinan backup ke-2 dan ke-3, perakitan akhir laporan, slide.
 
@@ -347,7 +347,7 @@ Jika ada bagian macet lebih dari 1 jam saat sprint, langsung kabari grup supaya 
 - [x] Uji restore backup dilakukan satu kali dan dicatat. (10 Des 2026, LULUS db-cloud + db-fog, `docs/log-backup-restore.md`; salinan 3-2-1 ke-2 dan ke-3 masih manual)
 - [x] Uji 5 detik pada dua orang di luar kelompok dicatat.
 - [x] Kode dapat dijalankan ulang (README ini); tidak ada kunci API di dalamnya. (Uji clone bersih 10 Des 2026 LULUS setelah perbaikan akhir baris `.gitattributes` `eol=lf`, `docs/log-uji-clone-bersih.md`; kunci API bersih.)
-- [ ] Catatan kontribusi anggota terisi; semua anggota siap menjawab pertanyaan.
+- [x] Catatan kontribusi anggota terisi; semua anggota siap menjawab pertanyaan.
 
 ---
 
